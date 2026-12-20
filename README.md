@@ -15,3 +15,9 @@ Home / My Pets / Pet Detail / Services / Shop / Bookings / Profile. 하단 5탭 
 
 ## 실행 및 한계
 HTML을 브라우저에서 엽니다. 외부 사진에는 인터넷 연결이 필요합니다. 현재 정보·상품·일정은 시연 데이터이며 실제 병원 예약, 결제, 계정, 서버/API, DB, 이미지 업로드, 푸시 알림, EMR 연동은 구현되지 않았습니다.
+
+## 웹앱 개발 (2026-12-21~)
+Next.js 웹앱으로 개발 중입니다. 진행 상황·결정 사항은 [docs/인수인계.md](docs/인수인계.md)를 보세요.
+```
+npm install && npm run dev
+```
