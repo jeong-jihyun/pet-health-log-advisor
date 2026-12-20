@@ -1,23 +1,22 @@
-# PRJ-0032 반려동물 건강 기록·상담 앱 — 모바일 산출물
+# PRJ-0032 PAWNOTE 문서 및 모바일 시연 안내
 
-## 저장소에 반영된 파일
-- `모바일 인터랙티브 프로토타입 디자인 시안용.html`: 브라우저 실행형 모바일 컨셉
-- `README.md`: 산출물 안내 및 기존 엔진 연결 관계
+## 기준 문서
+- [기획·디자인 기준서 v1.1](PRJ-0032_기획·디자인-기준서_v1.1.md): 제품 범위, 화면 구조, 디자인 토큰, 안전·개인정보·출시 기준
+- [모바일 인터랙티브 프로토타입](모바일%20인터랙티브%20프로토타입%20디자인%20시안용.html): 브라우저에서 실행하는 프론트엔드 시연물
 
-## 별도 전달 패키지
-대화창에서 제공한 `PawNote_Mobile_Project_Deliverables.zip`에 다음 파일을 포함한다.
-- `PRJ-0001_UI-설계서_v1.0.docx`
-- `PRJ-0001_기능정의서_v1.0.docx`
-- `PRJ-0001_API-설계서_v1.0.docx`
-- `PRJ-0001_디자인-시스템_v1.0.docx`
-- `모바일 인터랙티브 프로토타입 디자인 시안용.html`
-- `모바일_화면_미리보기.png`
+## 구현 상태
+현재 제품 엔진은 Python CLI + 로컬 JSON 파일 기반입니다. HTML 프로토타입은 독립 시연물이며 엔진, REST API, 서버, 계정, 클라우드 DB와 연결되어 있지 않습니다. 사진 분석, 푸시 알림, 결제도 구현되어 있지 않습니다.
 
-## 기존 엔진 연결 기준
-- `petlog.store.add_pet` → 반려동물 등록
-- `petlog.store.add_entry` → 건강 기록
-- `petlog.advice.advise / urgent_signs / repeated / weight_trend` → 상담·주의 신호
-- `petlog.report.vet_summary` → 병원 제출용 요약
+## 주의
+- 이 제품은 진단·치료·처방·약물 안내를 제공하지 않습니다.
+- 응급 키워드 및 반복/체중 변화 기준은 수의사 검수 전 시험용 규칙입니다.
+- 프로토타입의 기록과 통계는 시연용 가상 데이터 또는 브라우저 세션 임시 데이터입니다.
+- 이전 문서에서 언급된 PRJ-0001 DOCX 및 `PawNote_Mobile_Project_Deliverables.zip`은 이 저장소에 포함된 파일이 아니므로 공식 산출물 목록에서 제외했습니다.
 
-## 구현 범위와 안전 고지
-현재 저장소의 기존 엔진은 Python CLI + JSON 파일 기반이다. REST 서버·인증·클라우드 DB·사진 업로드는 확인되지 않았다. API 설계서는 모바일 전환을 위한 계약 제안이며, HTML은 브라우저 내 컨셉 시안이다. 실제 진단·처방·약물 용량 안내를 하지 않는다. 응급 키워드와 수치 기준은 출시 전 수의사 검토가 필요하다.
+## 엔진과의 연결 기준(향후 연동 시)
+- `petlog.store.add_pet`: 반려동물 등록
+- `petlog.store.add_entry`: 건강 기록
+- `petlog.advice.advise`, `urgent_signs`, `repeated`, `weight_trend`: 규칙 기반 기록 검토
+- `petlog.report.vet_summary`: 병원 제출용 Markdown 요약
+
+위 함수는 현재 CLI 내부 모듈이며 HTTP API가 아닙니다. 실제 모바일 연동은 별도 API/인증/저장 계층 구현 후 진행합니다.
