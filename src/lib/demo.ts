@@ -10,6 +10,7 @@ export type Pet = {
   birth: string; // YYYY-MM
   weightKg: number;
   tone: "sage" | "blue" | "lav" | "sand";
+  photo?: string;
 };
 
 export type Booking = {
@@ -43,9 +44,9 @@ export const STATUS_LABEL: Record<Booking["status"], string> = {
 };
 
 export const pets: Pet[] = [
-  { id: "buddy", name: "보리", species: "dog", breed: "골든 리트리버", sex: "male", birth: "2023-04", weightKg: 28, tone: "sand" },
-  { id: "lily", name: "나비", species: "cat", breed: "코리안 숏헤어", sex: "female", birth: "2024-02", weightKg: 4.2, tone: "lav" },
-  { id: "coco", name: "코코", species: "rabbit", breed: "홀랜드 롭", sex: "female", birth: "2025-05", weightKg: 1.8, tone: "sage" },
+  { id: "buddy", name: "보리", species: "dog", breed: "골든 리트리버", sex: "male", birth: "2023-04", weightKg: 28, tone: "sand", photo: "/illust/buddy.webp" },
+  { id: "lily", name: "나비", species: "cat", breed: "코리안 숏헤어", sex: "female", birth: "2024-02", weightKg: 4.2, tone: "lav", photo: "/illust/lily.webp" },
+  { id: "coco", name: "코코", species: "rabbit", breed: "홀랜드 롭", sex: "female", birth: "2025-05", weightKg: 1.8, tone: "sage", photo: "/illust/coco.webp" },
 ];
 
 export const bookings: Booking[] = [

@@ -142,6 +142,7 @@ button { cursor: pointer; }
 .pet-photo { display: grid; place-items: center; color: rgba(40, 49, 45, 0.35); position: relative; }
 .pet-photo--round { width: 60px; height: 60px; border-radius: 50%; }
 .pet-photo--wide { width: 100%; height: 100%; }
+.pet-photo--img { display: block; object-fit: cover; object-position: center 22%; }
 .pet-photo__hint { position: absolute; bottom: 10px; right: 12px; font-size: 11px; color: var(--muted); }
 .tone-sage { background: var(--sage); }
 .tone-blue { background: var(--blue); }
@@ -160,14 +161,14 @@ button { cursor: pointer; }
 .hero {
   position: relative; border-radius: var(--r-xl); overflow: hidden;
   min-height: 220px; background: var(--paper); box-shadow: var(--shadow-lg);
-  display: grid; grid-template-columns: 1fr 42%;
   margin: 8px 0 4px;
 }
-.hero__copy { padding: 22px 0 22px 20px; z-index: 1; }
+.hero__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 72% 40%; }
+.hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(250,250,248,.96) 0%, rgba(250,250,248,.85) 45%, rgba(250,250,248,0) 78%); }
+.hero__copy { position: relative; padding: 22px 20px; z-index: 1; max-width: 62%; }
 .hero__copy small { font-size: 11px; color: #6F7973; font-weight: 800; letter-spacing: 0.5px; }
 .hero__copy h2 { font-size: 22px; line-height: 1.3; margin: 8px 0; letter-spacing: -0.6px; }
 .hero__copy p { font-size: 13px; color: #68736D; margin: 0 0 12px; }
-.hero__art { min-height: 100%; }
 
 .pet-row { display: flex; gap: 14px; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: none; }
 .pet-row::-webkit-scrollbar { display: none; }
@@ -197,7 +198,7 @@ button { cursor: pointer; }
 
 .pet-grid { display: grid; gap: 14px; }
 .pet-card { background: var(--paper); border-radius: var(--r-lg); overflow: hidden; box-shadow: var(--shadow-lg); display: block; }
-.pet-card__photo { height: 150px; }
+.pet-card__photo { height: 180px; }
 .pet-card__info { padding: 14px 16px; display: flex; align-items: center; gap: 10px; }
 .pet-card__info h3 { margin: 0 0 2px; font-size: 17px; }
 
@@ -248,8 +249,7 @@ button { cursor: pointer; }
   :root { --pad: 14px; }
   .headline { font-size: 23px; }
   .quick { font-size: 12px; padding: 12px 2px 10px; }
-  .hero { grid-template-columns: 1fr; }
-  .hero__art { display: none; }
+  .hero__copy { max-width: 70%; }
   .status-grid { grid-template-columns: repeat(2, 1fr); }
 }
 

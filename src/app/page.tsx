@@ -12,7 +12,6 @@ const QUICK = [
 ];
 
 export default function Home() {
-  const main = pets[0];
   const upcoming = bookings.filter((b) => b.status !== "done").slice(0, 3);
   return (
     <>
@@ -22,13 +21,14 @@ export default function Home() {
       <div className="home-grid">
         <div>
           <section className="hero" aria-label="서비스 소개">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/illust/hero.webp" alt="햇살 드는 방에 앉아 웃는 골든 리트리버" className="hero__img" />
             <div className="hero__copy">
               <small>HAPPY PETS, BRIGHTER LIVES</small>
               <h2>건강한 일상을<br />기록으로 지켜요</h2>
               <p>체중·컨디션 기록부터 병원 일정까지 한곳에서 관리해요.</p>
               <Link href="/services" className="btn btn--primary btn--sm">서비스 둘러보기 <Icon name="chevron" size={16} /></Link>
             </div>
-            <div className="hero__art"><PetPhoto pet={main} shape="wide" label="첫 화면 그림 자리" /></div>
           </section>
 
           <div className="section-head">
