@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import "./globals.css";
 import AppShell from "@/components/AppShell";
+import { SessionProvider } from "@/lib/session";
 
 export const metadata: Metadata = {
   title: "PAWNOTE Care — 반려동물 건강 기록",
@@ -19,7 +20,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="ko">
       <body>
-        <AppShell>{children}</AppShell>
+        <SessionProvider><AppShell>{children}</AppShell></SessionProvider>
       </body>
     </html>
   );

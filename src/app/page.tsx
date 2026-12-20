@@ -1,21 +1,21 @@
 import Link from "next/link";
 import Icon from "@/components/Icon";
-import PetPhoto from "@/components/PetPhoto";
+import HomePets, { Greeting } from "@/components/HomePets";
 import BookingRow from "@/components/BookingRow";
-import { bookings, pets, SPECIES_LABEL, PRODUCT_CATS } from "@/lib/demo";
+import { bookings, PRODUCT_CATS } from "@/lib/demo";
 
 const QUICK = [
   { href: "/services", label: "병원 케어", icon: "stetho", tone: "sage" },
   { href: "/services", label: "그루밍", icon: "scissors", tone: "blue" },
   { href: "/shop", label: "펫 쇼핑", icon: "bag", tone: "sand" },
-  { href: "/pets/buddy", label: "건강 기록", icon: "note", tone: "lav" },
+  { href: "/pets", label: "건강 기록", icon: "note", tone: "lav" },
 ];
 
 export default function Home() {
   const upcoming = bookings.filter((b) => b.status !== "done").slice(0, 3);
   return (
     <>
-      <p className="hello">좋은 아침이에요, 보호자님</p>
+      <Greeting />
       <h1 className="headline">오늘도 우리 아이와<br /><span>건강한 하루</span> 보내세요.</h1>
 
       <div className="home-grid">
@@ -31,23 +31,7 @@ export default function Home() {
             </div>
           </section>
 
-          <div className="section-head">
-            <h2>내 반려동물</h2>
-            <Link href="/pets" className="link">모두 보기 <Icon name="chevron" size={14} /></Link>
-          </div>
-          <div className="pet-row">
-            {pets.map((p, i) => (
-              <Link key={p.id} href={`/pets/${p.id}`} className={`pet-chip${i === 0 ? " is-selected" : ""}`}>
-                <PetPhoto pet={p} />
-                <b>{p.name}</b>
-                {SPECIES_LABEL[p.species]}
-              </Link>
-            ))}
-            <Link href="/pets" className="pet-chip">
-              <span className="pet-chip__add"><Icon name="plus" size={22} /></span>
-              <b>추가</b>
-            </Link>
-          </div>
+          <HomePets />
 
           <div className="section-head"><h2>무엇을 도와드릴까요?</h2></div>
           <div className="quick-grid">
@@ -82,7 +66,7 @@ export default function Home() {
 
           <div className="notice">
             <Icon name="info" size={16} />
-            <span>지금 보이는 반려동물·일정은 1단계 화면 확인용 예시예요. 2단계에서 로그인과 내 기록 저장이 연결됩니다.</span>
+            <span>일정은 아직 예시예요. 일정 등록과 알림은 4단계에서 연결됩니다.</span>
           </div>
         </div>
       </div>

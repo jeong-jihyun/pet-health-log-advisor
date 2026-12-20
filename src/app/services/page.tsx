@@ -6,7 +6,7 @@ export const metadata = { title: "서비스 — PAWNOTE Care" };
 const SERVICES = [
   { href: "/bookings", icon: "stetho", tone: "sage", title: "동물병원 진료", desc: "진료 일정 신청과 방문 기록" },
   { href: "/bookings", icon: "scissors", tone: "blue", title: "그루밍", desc: "목욕·미용 일정 관리" },
-  { href: "/pets/buddy", icon: "note", tone: "lav", title: "건강 기록", desc: "체중·컨디션 변화 기록" },
+  { href: "/pets", icon: "note", tone: "lav", title: "건강 기록", desc: "체중·컨디션 변화 기록" },
   { href: "/bookings", icon: "syringe", tone: "sand", title: "예방접종", desc: "접종 이력과 다음 접종일" },
 ];
 

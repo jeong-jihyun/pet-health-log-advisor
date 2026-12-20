@@ -1,7 +1,9 @@
 "use client";
+import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Icon from "./Icon";
+import { useSession } from "@/lib/session";
 
 const NAV = [
   { href: "/", label: "홈", icon: "home" },
@@ -13,12 +15,37 @@ const NAV = [
 
 function isActive(path: string, href: string) {
   if (href === "/") return path === "/";
-  if (href === "/profile") return path.startsWith("/profile") || path.startsWith("/pets");
+  if (href === "/profile") return path.startsWith("/profile") || path.startsWith("/pets") || path.startsWith("/login");
   return path.startsWith(href);
 }
 
-export default function AppShell({ children }: { children: React.ReactNode }) {
+// 주소에 따라 바뀌는 부분(현재 메뉴 표시)은 Suspense 안에서 그립니다
+function NavItems({ cls, size, path = "" }: { cls: string; size: number; path?: string }) {
+  return (
+    <>
+      {NAV.map((n) => (
+        <Link key={n.href} href={n.href} className={`${cls}${path && isActive(path, n.href) ? " is-active" : ""}`}>
+          <Icon name={n.icon} size={size} />
+          <span>{n.label}</span>
+        </Link>
+      ))}
+    </>
+  );
+}
+function ActiveNav(props: { cls: string; size: number }) {
+  return <NavItems {...props} path={usePathname() ?? "/"} />;
+}
+function Nav(props: { cls: string; size: number }) {
+  return <Suspense fallback={<NavItems {...props} />}><ActiveNav {...props} /></Suspense>;
+}
+
+function LoginLink() {
   const path = usePathname() ?? "/";
+  return <Link href={`/login?next=${encodeURIComponent(path)}`} className="btn btn--primary btn--sm">로그인</Link>;
+}
+
+export default function AppShell({ children }: { children: React.ReactNode }) {
+  const { user, loading } = useSession();
   return (
     <div className="shell">
       <header className="topbar">
@@ -26,34 +53,24 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           PAWNOTE <em>CARE</em>
         </Link>
         <div className="topbar__actions">
-          <Link href="/pets" className="round-btn" aria-label="내 반려동물">
-            <Icon name="paw" size={18} />
-          </Link>
-          <button className="round-btn" type="button" aria-label="알림(준비 중)" title="알림은 4단계에서 연결됩니다">
-            <Icon name="bell" size={18} />
-          </button>
+          <Link href="/pets" className="round-btn" aria-label="내 반려동물"><Icon name="paw" size={18} /></Link>
+          {!loading && !user ? (
+            <Suspense fallback={<Link href="/login" className="btn btn--primary btn--sm">로그인</Link>}><LoginLink /></Suspense>
+          ) : (
+            <Link href="/profile" className="round-btn" aria-label="내 정보"><Icon name="user" size={18} /></Link>
+          )}
         </div>
       </header>
 
       <nav className="sidenav" aria-label="주요 메뉴">
-        {NAV.map((n) => (
-          <Link key={n.href} href={n.href} className={`sidenav__item${isActive(path, n.href) ? " is-active" : ""}`}>
-            <Icon name={n.icon} size={20} />
-            <span>{n.label}</span>
-          </Link>
-        ))}
+        <Nav cls="sidenav__item" size={20} />
         <p className="sidenav__note">진단·처방을 대신하지 않는 보호자용 기록 서비스입니다.</p>
       </nav>
 
       <main className="content">{children}</main>
 
       <nav className="tabbar" aria-label="하단 메뉴">
-        {NAV.map((n) => (
-          <Link key={n.href} href={n.href} className={`tabbar__item${isActive(path, n.href) ? " is-active" : ""}`}>
-            <Icon name={n.icon} size={22} />
-            <span>{n.label}</span>
-          </Link>
-        ))}
+        <Nav cls="tabbar__item" size={22} />
       </nav>
     </div>
   );
