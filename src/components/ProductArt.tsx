@@ -71,6 +71,7 @@ export default function ProductArt({ kind, tone, size = "card" }: { kind: ArtKin
   return (
     <svg viewBox="0 0 120 90" className={`product-art product-art--${size}`} style={{ "--pa": ACCENT[tone] } as React.CSSProperties}
       fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <ellipse cx="60" cy="80" rx="34" ry="4" className="pa-shadow" />
       <Shape kind={kind} />
     </svg>
   );

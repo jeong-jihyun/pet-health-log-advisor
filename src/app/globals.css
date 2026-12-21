@@ -517,3 +517,38 @@ button.menu__row { width: 100%; text-align: left; font: inherit; color: inherit;
 
 .product-card, .product-card__open { min-width: 0; }
 .product-card__open { max-width: 100%; }
+
+/* ===== 쇼핑 진열: 배너·동물별·코너·할인, 색 있는 상품 그림 ===== */
+.tone-rose { background: var(--rose); }
+.product-art { stroke: color-mix(in srgb, var(--pa) 72%, var(--ink)); }
+.product-art .pa-fill { fill: color-mix(in srgb, var(--pa) 58%, var(--paper)); }
+.product-art .pa-soft { fill: color-mix(in srgb, var(--pa) 12%, var(--paper)); }
+.product-art .pa-soft-line { stroke: color-mix(in srgb, var(--pa) 18%, var(--paper)); }
+.product-art .pa-shadow { fill: color-mix(in srgb, var(--ink) 9%, transparent); stroke: none; }
+.shop-banner { position: relative; height: 168px; margin-top: 14px; border-radius: var(--r-xl); overflow: hidden; background: var(--sand); box-shadow: var(--shadow); }
+.shop-banner img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: right center; }
+.shop-banner div { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 0 20px; background: linear-gradient(90deg, rgba(255,255,255,.94) 34%, rgba(255,255,255,0) 72%); }
+.shop-banner small { color: var(--caramel-ink); font-weight: 700; }
+.shop-banner b { font-size: 20px; line-height: 1.35; }
+.shop-banner span { font-size: 13px; color: var(--muted); }
+.shop-pets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+.shop-pets button { display: grid; justify-items: center; gap: 2px; padding: 0 0 12px; border: 0; border-radius: var(--r-lg); overflow: hidden; background: var(--paper); box-shadow: var(--shadow); font: inherit; color: inherit; cursor: pointer; }
+.shop-pets img { width: 100%; height: 84px; object-fit: cover; margin-bottom: 8px; }
+.shop-pets b { font-size: 14px; }
+.shop-pets small { color: var(--muted); font-size: 12px; }
+.shop-row { display: flex; gap: 12px; overflow-x: auto; padding: 2px 2px 8px; scroll-snap-type: x proximity; scrollbar-width: thin; }
+.shop-row .product-card { flex: 0 0 164px; scroll-snap-align: start; }
+.price__was { display: block; color: var(--muted); font-size: 12px; font-weight: 500; }
+.price__off { font-style: normal; color: var(--coral); }
+.mini-tags { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 4px; margin: 0 0 8px; }
+.mini-tags:empty { display: none; }
+.mini-tag { font-size: 11px; font-weight: 700; border-radius: 6px; padding: 2px 6px; }
+.mini-tag--sage { background: var(--sage); color: #4F7361; }
+.mini-tag--rose { background: var(--rose); color: #A35F50; }
+.shop-more { margin-top: 14px; }
+@media (min-width: 600px) {
+  .shop-banner { height: 240px; }
+  .shop-banner img { left: auto; width: 62%; object-position: center 22%; }
+  .shop-banner div { background: linear-gradient(90deg, #F3F3F0 38%, rgba(243,243,240,0) 62%); }
+  .shop-pets img { height: 170px; object-position: center 35%; }
+}

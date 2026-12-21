@@ -14,7 +14,7 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
   const v = validateProduct({ ...rowToProduct(cur[0]), ...(await req.json().catch(() => ({}))) });
   if (!v.ok) return json({ error: "invalid", errors: v.errors }, 400);
   const p = v.value;
-  const rows = await r.sql`UPDATE products SET name = ${p.name}, descr = ${p.desc}, detail = ${p.detail}, spec = ${p.spec}, price = ${p.price},
+  const rows = await r.sql`UPDATE products SET name = ${p.name}, descr = ${p.desc}, detail = ${p.detail}, spec = ${p.spec}, price = ${p.price}, list_price = ${p.listPrice},
     cat = ${p.cat}, for_who = ${p.for}, art = ${p.art}, tone = ${p.tone}, image_url = ${p.imageUrl}, stock = ${p.stock},
     active = ${p.active}, pick = ${p.pick}, is_new = ${p.isNew}, updated_at = now() WHERE id = ${id} RETURNING *`;
   return rows[0] ? json({ product: rowToProduct(rows[0]) }) : json({ error: "not_found" }, 404);

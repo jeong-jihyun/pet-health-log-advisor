@@ -28,8 +28,8 @@ function useAdminList<T>(url: string, key: string) {
 const errOf = (e: unknown) => (e as { errors?: Record<string, string> }).errors ?? { form: (e as { message?: string }).message ?? "저장하지 못했어요." };
 
 /* ---------- 상품 ---------- */
-type PForm = { id?: string; name: string; desc: string; detail: string; amount: string; unit: SpecUnit; price: string; stock: string; cat: string; for: string[]; art: string; tone: string; imageUrl: string | null; active: boolean; pick: boolean; isNew: boolean };
-const emptyP: PForm = { name: "", desc: "", detail: "", amount: "", unit: "g", price: "", stock: "50", cat: "food", for: ["dog"], art: "bag", tone: "sage", imageUrl: null, active: true, pick: false, isNew: true };
+type PForm = { id?: string; name: string; desc: string; detail: string; amount: string; unit: SpecUnit; price: string; listPrice: string; stock: string; cat: string; for: string[]; art: string; tone: string; imageUrl: string | null; active: boolean; pick: boolean; isNew: boolean };
+const emptyP: PForm = { name: "", desc: "", detail: "", amount: "", unit: "g", price: "", listPrice: "", stock: "50", cat: "food", for: ["dog"], art: "bag", tone: "sage", imageUrl: null, active: true, pick: false, isNew: true };
 
 function ProductsTab() {
   const { items, setItems } = useAdminList<ShopProduct>("/api/admin/products", "products");
@@ -37,13 +37,13 @@ function ProductsTab() {
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [q, setQ] = useState("");
-  const edit = (p: ShopProduct) => setF({ id: p.id, name: p.name, desc: p.desc, detail: p.detail, ...parseSpec(p.spec), price: String(p.price), stock: String(p.stock), cat: p.cat, for: p.for, art: p.art, tone: p.tone, imageUrl: p.imageUrl, active: p.active, pick: !!p.pick, isNew: !!p.isNew });
+  const edit = (p: ShopProduct) => setF({ id: p.id, name: p.name, desc: p.desc, detail: p.detail, ...parseSpec(p.spec), price: String(p.price), listPrice: p.listPrice ? String(p.listPrice) : "", stock: String(p.stock), cat: p.cat, for: p.for, art: p.art, tone: p.tone, imageUrl: p.imageUrl, active: p.active, pick: !!p.pick, isNew: !!p.isNew });
 
   async function save() {
     if (!f) return;
     setBusy(true); setErrs({});
     try {
-      const body = { ...f, spec: joinSpec(f.amount, f.unit), price: Number(f.price), stock: Number(f.stock) };
+      const body = { ...f, spec: joinSpec(f.amount, f.unit), price: Number(f.price), listPrice: f.listPrice ? Number(f.listPrice) : null, stock: Number(f.stock) };
       const j = await send(f.id ? `/api/admin/products/${f.id}` : "/api/admin/products", f.id ? "PATCH" : "POST", body);
       const p = j.product as ShopProduct;
       setItems((xs) => (f.id ? (xs ?? []).map((x) => (x.id === p.id ? p : x)) : [p, ...(xs ?? [])]));
@@ -104,6 +104,7 @@ function ProductsTab() {
               </div>
               <div className="field-row field-row--2">
                 <div className="field"><label className="field-label" htmlFor="p-price">가격</label><NumberInput id="p-price" unit="원" max={8} value={f.price} onChange={(price) => setF({ ...f, price })} />{errs.price && <p className="field-error">{errs.price}</p>}</div>
+                <div className="field"><label className="field-label" htmlFor="p-list">할인 전 가격(선택)</label><NumberInput id="p-list" unit="원" max={8} value={f.listPrice} onChange={(listPrice) => setF({ ...f, listPrice })} />{errs.listPrice && <p className="field-error">{errs.listPrice}</p>}</div>
                 <div className="field"><label className="field-label" htmlFor="p-stock">재고</label><NumberInput id="p-stock" unit="개" max={6} value={f.stock} onChange={(stock) => setF({ ...f, stock })} />{errs.stock && <p className="field-error">{errs.stock}</p>}</div>
               </div>
               <div className="field"><span className="field-label">분류</span><div className="seg">{PRODUCT_CATS.map((c) => <button key={c.id} type="button" className={`seg__item${f.cat === c.id ? " is-active" : ""}`} onClick={() => setF({ ...f, cat: c.id })}>{c.label}</button>)}</div></div>

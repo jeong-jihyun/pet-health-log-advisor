@@ -61,7 +61,11 @@ describe("상품 관리", () => {
     const Pub = await import("@/app/api/products/route");
     r = await j(await Pub.GET());
     expect(r.body.products.some((p) => p.id === prodId && p.price === 20000)).toBe(true);
-    expect(r.body.products.length).toBeGreaterThan(5); // 기본 상품도 들어 있음
+    expect(r.body.products.length).toBe(81); // 기본 80 + 시험 상품 1
+    expect(r.body.products.find((p) => p.id === "p1").listPrice).toBe(34000);
+    expect((await X.PATCH(req({ listPrice: 10000 }, "PATCH"), ctx({ id: prodId }))).status).toBe(400); // 판매가보다 낮은 할인 전 가격
+    expect((await j(await X.PATCH(req({ listPrice: 25000 }, "PATCH"), ctx({ id: prodId })))).body.product.listPrice).toBe(25000);
+    expect((await j(await X.PATCH(req({ listPrice: null }, "PATCH"), ctx({ id: prodId })))).body.product.listPrice).toBe(null); // 기본 상품도 들어 있음
   });
 });
 

@@ -148,6 +148,7 @@ async function ensureSchema() {
     created_at timestamptz NOT NULL DEFAULT now(),
     updated_at timestamptz NOT NULL DEFAULT now()
   )`;
+  await sql`ALTER TABLE products ADD COLUMN IF NOT EXISTS list_price int`;
   const pc = await sql`SELECT count(*)::int AS n FROM products`;
   if (!pc[0].n) {
     const { products } = await import("./products");
@@ -157,6 +158,21 @@ async function ensureSchema() {
         VALUES (${p.id}, ${p.name}, ${p.desc}, ${p.detail}, ${p.spec}, ${p.price}, ${p.cat}, ${p.for}, ${p.art}, ${p.tone}, ${!!p.pick}, ${!!p.isNew}, ${i++})
         ON CONFLICT (id) DO NOTHING`;
     }
+  }
+
+  // 2차 진열 상품은 한 번만 넣는다(운영자가 지운 상품이 되살아나지 않게)
+  await sql`CREATE TABLE IF NOT EXISTS seed_flags (name text PRIMARY KEY, done_at timestamptz NOT NULL DEFAULT now())`;
+  if (!(await sql`SELECT 1 FROM seed_flags WHERE name = 'products_2'`).length) {
+    const { products, SEED_LIST_PRICE } = await import("./products");
+    let i = 0;
+    for (const p of products) {
+      const sort = i++;
+      if (Number(p.id.slice(1)) >= 41) await sql`INSERT INTO products (id, name, descr, detail, spec, price, cat, for_who, art, tone, pick, is_new, sort)
+        VALUES (${p.id}, ${p.name}, ${p.desc}, ${p.detail}, ${p.spec}, ${p.price}, ${p.cat}, ${p.for}, ${p.art}, ${p.tone}, ${!!p.pick}, ${!!p.isNew}, ${sort})
+        ON CONFLICT (id) DO NOTHING`;
+    }
+    for (const [id, lp] of Object.entries(SEED_LIST_PRICE)) await sql`UPDATE products SET list_price = ${lp} WHERE id = ${id} AND list_price IS NULL AND price < ${lp}`;
+    await sql`INSERT INTO seed_flags (name) VALUES ('products_2') ON CONFLICT DO NOTHING`;
   }
 
   // 8단계: 주문(토스페이먼츠 시험 결제)

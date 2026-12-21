@@ -1,7 +1,7 @@
 // 상품(DB)·주문 공용 구조와 계산
 import type { ArtKind, Product, ProductCat, ProductFor, Tone } from "./products";
 
-export type ShopProduct = Product & { imageUrl: string | null; stock: number; active: boolean };
+export type ShopProduct = Product & { imageUrl: string | null; stock: number; active: boolean; sold?: number };
 export type OrderStatus = "pending" | "paid" | "preparing" | "shipping" | "delivered" | "cancelled";
 export type OrderItem = { productId: string; name: string; spec?: string; price: number; qty: number };
 export type Order = {
@@ -23,6 +23,7 @@ export const rowToProduct = (r: Record<string, unknown>): ShopProduct => ({
   id: String(r.id), name: String(r.name), desc: String(r.descr ?? ""), detail: String(r.detail ?? ""), spec: String(r.spec ?? ""),
   price: Number(r.price), cat: r.cat as ProductCat, for: (r.for_who as ProductFor[]) ?? ["all"], art: r.art as ArtKind, tone: r.tone as Tone,
   pick: !!r.pick, isNew: !!r.is_new, imageUrl: (r.image_url as string) ?? null, stock: Number(r.stock), active: !!r.active,
+  listPrice: r.list_price == null ? null : Number(r.list_price), ...(r.sold == null ? {} : { sold: Number(r.sold) }),
 });
 
 const iso = (v: unknown) => (v instanceof Date ? v.toISOString() : v ? String(v) : null);
@@ -46,13 +47,15 @@ export function validateProduct(raw: Record<string, unknown>) {
   const s = (k: string, n: number) => String(raw[k] ?? "").trim().slice(0, n);
   const name = s("name", 40); if (!name) errors.name = "상품 이름을 적어 주세요.";
   const price = Math.round(Number(raw.price)); if (!Number.isFinite(price) || price < 100 || price > 10_000_000) errors.price = "가격은 100원~1,000만 원으로 적어 주세요.";
+  const lp = raw.listPrice === null || raw.listPrice === undefined || raw.listPrice === "" ? 0 : Math.round(Number(raw.listPrice));
+  if (lp && (!Number.isFinite(lp) || lp <= price || lp > 10_000_000)) errors.listPrice = "할인 전 가격은 판매 가격보다 커야 해요. 할인이 없으면 비워 두세요.";
   const stock = Math.round(Number(raw.stock ?? 0)); if (!Number.isFinite(stock) || stock < 0 || stock > 100000) errors.stock = "재고는 0 이상으로 적어 주세요.";
   const cat = CATS.includes(String(raw.cat)) ? String(raw.cat) : ""; if (!cat) errors.cat = "분류를 골라 주세요.";
   const forWho = Array.isArray(raw.for) ? raw.for.map(String).filter((x) => FORS.includes(x)) : [];
   const imageUrl = typeof raw.imageUrl === "string" && raw.imageUrl.includes(".blob.vercel-storage.com/") ? raw.imageUrl : null;
   if (Object.keys(errors).length) return { ok: false as const, errors };
   return { ok: true as const, value: {
-    name, desc: s("desc", 40), detail: s("detail", 600), spec: s("spec", 40), price, stock, cat,
+    name, desc: s("desc", 40), detail: s("detail", 600), spec: s("spec", 40), price, listPrice: lp || null, stock, cat,
     for: forWho.length ? forWho : ["all"], art: ARTS.includes(String(raw.art)) ? String(raw.art) : "bag",
     tone: TONES.includes(String(raw.tone)) ? String(raw.tone) : "sage", imageUrl,
     active: raw.active !== false, pick: !!raw.pick, isNew: !!raw.isNew,

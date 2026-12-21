@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Icon from "./Icon";
 import { AddressField, PhoneInput } from "./Fields";
 import ProductArt from "./ProductArt";
-import { FOR_LABEL, PRODUCT_CATS, products as SEED, won, type ProductCat, type ProductFor } from "@/lib/products";
+import { FOR_LABEL, PRODUCT_CATS, products as SEED, SEED_LIST_PRICE, discountOf, won, type ProductCat, type ProductFor } from "@/lib/products";
 import { shippingFor, FREE_SHIPPING_FROM, type ShopProduct } from "@/lib/shop";
 import { useSession } from "@/lib/session";
 import { send, useCart } from "@/lib/care-client";
@@ -15,13 +15,33 @@ type Sort = "pick" | "low" | "high";
 const FOR_FILTERS: (ProductFor | "any")[] = ["any", "dog", "cat", "rabbit"];
 
 type Product = ShopProduct;
-const SEED_LIST: Product[] = SEED.map((p) => ({ ...p, imageUrl: null, stock: 100, active: true }));
+const SEED_LIST: Product[] = SEED.map((p) => ({ ...p, listPrice: SEED_LIST_PRICE[p.id] ?? null, imageUrl: null, stock: 100, active: true }));
 
 /** 상품 그림: 운영자가 올린 사진이 있으면 사진, 없으면 기본 그림 */
 export function ProductPic({ p, size }: { p: Product; size?: "big" }) {
   // eslint-disable-next-line @next/next/no-img-element
   if (p.imageUrl) return <img src={p.imageUrl} alt="" className="product-img" loading="lazy" />;
   return <ProductArt kind={p.art} tone={p.tone} size={size} />;
+}
+
+const PAGE = 24;
+const PETS = [["dog", "/illust/buddy.webp", "강아지"], ["cat", "/illust/lily.webp", "고양이"], ["rabbit", "/illust/coco.webp", "토끼"]] as const;
+
+function Price({ p, big }: { p: Product; big?: boolean }) {
+  const off = discountOf(p);
+  return (
+    <div className={`price${big ? " price--big" : ""}`}>
+      {off > 0 && <><s className="price__was">{won(p.listPrice!)}</s><em className="price__off">{off}%</em> </>}{won(p.price)}
+    </div>
+  );
+}
+function Badges({ p }: { p: Product }) {
+  return (
+    <div className="mini-tags">
+      {p.price >= FREE_SHIPPING_FROM && <span className="mini-tag mini-tag--sage">무료배송</span>}
+      {p.stock > 0 && p.stock <= 5 && <span className="mini-tag mini-tag--rose">{p.stock}개 남음</span>}
+    </div>
+  );
 }
 
 export default function ShopBrowser() {
@@ -46,6 +66,7 @@ export default function ShopBrowser() {
   const { items, setItems, isDemo } = useCart();
   const [open, setOpen] = useState(sp.get("cart") === "1");
   const [view, setView] = useState<Product | null>(null);
+  const [shown, setShown] = useState(PAGE);
   const [done, setDone] = useState(false);
   const [toast, setToast] = useState("");
   const cart = items ?? [];
@@ -90,6 +111,35 @@ export default function ShopBrowser() {
     } finally { setPaying(false); }
   }
 
+  // 검색·조건이 없을 때만 진열 코너를 보여 준다
+  const plain = cat === "all" && who === "any" && !q.trim();
+  const live = products.filter((p) => p.stock > 0);
+  const best = live.filter((p) => (p.sold ?? 0) > 0).sort((a, b) => (b.sold ?? 0) - (a.sold ?? 0));
+  const corners: [string, string, Product[]][] = [
+    ["많이 찾는 상품", "실제 주문이 많은 순서예요", best.length >= 4 ? best : []],
+    ["할인 상품", "지금 가격이 내려간 상품", live.filter((p) => discountOf(p) > 0).sort((a, b) => discountOf(b) - discountOf(a))],
+    ["추천 상품", "처음이라면 여기부터 둘러보세요", live.filter((p) => p.pick)],
+    ["새로 들어왔어요", "이번에 진열한 상품", live.filter((p) => p.isNew)],
+  ];
+  const card = (p: Product) => (
+            <div key={p.id} className="product-card">
+              <button type="button" className="product-card__open" onClick={() => setView(p)} aria-label={`${p.name} 자세히 보기`}>
+                <div className={`product-card__photo tone-${p.tone}`}>
+                  <ProductPic p={p} />
+                  {p.stock <= 0 && <span className="product-flag product-flag--out">품절</span>}
+                  {(p.pick || p.isNew) && p.stock > 0 && <span className={`product-flag${p.isNew ? " product-flag--new" : ""}`}>{p.isNew ? "새 상품" : "추천"}</span>}
+                </div>
+                <b className="ellipsis">{p.name}</b>
+                <small className="ellipsis">{p.spec ? `${p.spec} · ` : ""}{p.desc}</small>
+                <Price p={p} />
+                <Badges p={p} />
+              </button>
+              {isDemo
+                ? <Link href="/login?next=/shop" className="btn btn--ghost btn--sm">담기</Link>
+                : <button type="button" className="btn btn--ghost btn--sm" disabled={p.stock <= 0} onClick={() => add(p)}>{p.stock <= 0 ? "품절" : qtyOf(p.id) ? `담기 (${qtyOf(p.id)})` : "담기"}</button>}
+            </div>
+  );
+
   return (
     <>
       <label className="search">
@@ -116,34 +166,42 @@ export default function ShopBrowser() {
           <option value="high">높은 가격순</option>
         </select>
       </div>
+      {plain && (
+        <>
+          <div className="shop-banner">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/illust/hero.webp" alt="" />
+            <div><small>오늘의 진열</small><b>매일 쓰는 것부터<br />작은 선물까지</b><span>{FREE_SHIPPING_FROM.toLocaleString("ko-KR")}원 이상 무료배송</span></div>
+          </div>
+          <div className="shop-pets">
+            {PETS.map(([k, img, label]) => (
+              <button key={k} type="button" onClick={() => setWho(k)}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={img} alt="" /><b>{label} 상품</b><small>{products.filter((p) => p.for.includes(k) || p.for.includes("all")).length}개</small>
+              </button>
+            ))}
+          </div>
+          {corners.filter(([, , xs]) => xs.length > 0).map(([title, sub, xs]) => (
+            <section key={title} className="shop-corner" aria-label={title}>
+              <div className="section-head"><h2>{title}</h2><span className="muted">{sub}</span></div>
+              <div className="shop-row">{xs.slice(0, 10).map(card)}</div>
+            </section>
+          ))}
+        </>
+      )}
       <div className="section-head">
-        <h2>상품 <span className="muted">{list.length}개</span></h2>
+        <h2>{plain ? "전체 상품" : "상품"} <span className="muted">{list.length}개</span></h2>
         {isDemo ? <Link href="/login?next=/shop" className="link">로그인하고 담기</Link>
           : <button type="button" className="btn btn--ghost btn--sm" onClick={() => { setDone(false); setStep("cart"); setOpen(true); }}><Icon name="bag" size={16} /> 장바구니 {count}</button>}
       </div>
       {list.length ? (
         <div className="shop-grid">
-          {list.map((p) => (
-            <div key={p.id} className="product-card">
-              <button type="button" className="product-card__open" onClick={() => setView(p)} aria-label={`${p.name} 자세히 보기`}>
-                <div className={`product-card__photo tone-${p.tone}`}>
-                  <ProductPic p={p} />
-                  {p.stock <= 0 && <span className="product-flag product-flag--out">품절</span>}
-                  {(p.pick || p.isNew) && p.stock > 0 && <span className={`product-flag${p.isNew ? " product-flag--new" : ""}`}>{p.isNew ? "새 상품" : "추천"}</span>}
-                </div>
-                <b className="ellipsis">{p.name}</b>
-                <small className="ellipsis">{p.spec ? `${p.spec} · ` : ""}{p.desc}</small>
-                <div className="price">{won(p.price)}</div>
-              </button>
-              {isDemo
-                ? <Link href="/login?next=/shop" className="btn btn--ghost btn--sm">담기</Link>
-                : <button type="button" className="btn btn--ghost btn--sm" disabled={p.stock <= 0} onClick={() => add(p)}>{p.stock <= 0 ? "품절" : qtyOf(p.id) ? `담기 (${qtyOf(p.id)})` : "담기"}</button>}
-            </div>
-          ))}
+          {list.slice(0, shown).map(card)}
         </div>
       ) : (
         <div className="card empty">찾는 상품이 없어요. 다른 말로 검색하거나 조건을 바꿔 보세요.</div>
       )}
+      {list.length > shown && <button type="button" className="btn btn--ghost btn--block shop-more" onClick={() => setShown((n) => n + PAGE)}>상품 더 보기 ({shown}/{list.length})</button>}
       <div className="notice">
         <Icon name="info" size={16} />
         <span>{FREE_SHIPPING_FROM.toLocaleString("ko-KR")}원 이상 무료배송. 결제는 토스페이먼츠 <b>시험 모드</b>라 실제 돈이 나가지 않아요(시험용 카드로 결제 흐름만 진행). <Link href="/orders" className="link">내 주문</Link></span>
@@ -156,7 +214,8 @@ export default function ShopBrowser() {
             <div className="sheet__head"><h3 className="ellipsis">{view.name}</h3><button type="button" className="icon-btn" onClick={() => setView(null)}>닫기</button></div>
             <div className="sheet__body">
               <div className={`product-hero tone-${view.tone}`}><ProductPic p={view} size="big" /></div>
-              <div className="price price--big">{won(view.price)}</div>
+              <Price p={view} big />
+              <Badges p={view} />
               <div className="tag-row">
                 <span className="tag">{PRODUCT_CATS.find((c) => c.id === view.cat)?.label}</span>
                 {view.for.map((f) => <span key={f} className="tag">{FOR_LABEL[f]}</span>)}
