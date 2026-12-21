@@ -4,10 +4,10 @@ import Icon from "@/components/Icon";
 export const metadata = { title: "서비스 — PAWNOTE Care" };
 
 const SERVICES = [
-  { href: "/bookings", icon: "stetho", tone: "sage", title: "동물병원 진료", desc: "진료 일정 신청과 방문 기록" },
-  { href: "/bookings", icon: "scissors", tone: "blue", title: "그루밍", desc: "목욕·미용 일정 관리" },
-  { href: "/pets", icon: "note", tone: "lav", title: "건강 기록", desc: "체중·컨디션 변화 기록" },
-  { href: "/bookings", icon: "syringe", tone: "sand", title: "예방접종", desc: "접종 이력과 다음 접종일" },
+  { href: "/bookings?new=vet", icon: "stetho", tone: "sage", title: "동물병원 진료", desc: "등록된 병원에 진료 예약 신청" },
+  { href: "/bookings?new=grooming", icon: "scissors", tone: "blue", title: "그루밍", desc: "미용실에 목욕·미용 예약 신청" },
+  { href: "/pets?tab=health", icon: "note", tone: "lav", title: "건강 기록", desc: "체중·컨디션 변화 기록" },
+  { href: "/pets?tab=health", icon: "syringe", tone: "sand", title: "예방접종", desc: "접종 기록과 다음 접종일 알림" },
 ];
 
 export default function ServicesPage() {
@@ -26,7 +26,7 @@ export default function ServicesPage() {
       </div>
       <div className="notice">
         <Icon name="info" size={16} />
-        <span>실제 병원·미용 업체의 예약 가능 시간이나 제휴 여부는 표시하지 않아요. 예약 신청은 업체에 전송되지 않는 모의 기능입니다.</span>
+        <span>등록된 병원·미용실을 고르면 예약 신청이 업체로 전달되고, 확정·거절·시간 제안은 알림으로 알려 드려요.</span>
       </div>
     </>
   );

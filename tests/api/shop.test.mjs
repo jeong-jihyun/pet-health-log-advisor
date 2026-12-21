@@ -1,0 +1,175 @@
+// 쇼핑·주문·결제(토스 응답은 흉내)·운영자·업체 예약·알림 API 시험
+import { describe, it, expect, vi, beforeAll } from "vitest";
+
+vi.mock("@/lib/auth", () => ({ currentUser: async () => globalThis.__ME2 }));
+vi.mock("@/lib/mail", () => ({ mailReady: () => true, sendMail: async (to, subject) => { (globalThis.__MAILS ??= []).push({ to, subject }); }, sendCodeMail: async () => {} }));
+process.env.DATABASE_URL = "postgres://local";
+
+const tossCalls = [];
+globalThis.fetch = async (url, init) => {
+  tossCalls.push({ url: String(url), body: init?.body });
+  const ok = !String(init?.body ?? "").includes("FAILME");
+  return new Response(JSON.stringify(ok ? { status: "DONE", method: "카드", approvedAt: new Date().toISOString() } : { message: "테스트 실패" }), { status: ok ? 200 : 400 });
+};
+
+const req = (body, method = "POST") => new Request("http://t/x", { method, body: body === undefined ? undefined : JSON.stringify(body), headers: { "content-type": "application/json" } });
+const ctx = (p) => ({ params: Promise.resolve(p) });
+const j = async (res) => ({ status: res.status, body: await res.json() });
+
+let admin, buyer, owner, sql, petId;
+const as = (u) => { globalThis.__ME2 = u; };
+beforeAll(async () => {
+  const { db } = await import("@/lib/db");
+  sql = await db();
+  const mk = async (email, name) => ({ id: (await sql`INSERT INTO users (email, name) VALUES (${email}, ${name}) ON CONFLICT (email) DO UPDATE SET name = EXCLUDED.name RETURNING id`)[0].id, email, name, image: null });
+  admin = await mk("mujuk73@gmail.com", "운영자");
+  buyer = await mk("buyer@example.com", "구매자");
+  owner = await mk("vet@example.com", "병원장");
+  petId = (await sql`INSERT INTO pets (user_id, name, species) VALUES (${buyer.id}, '보리', 'dog') RETURNING id`)[0].id;
+});
+
+describe("운영자 권한", () => {
+  it("운영자가 아니면 운영자 API가 막힌다", async () => {
+    as(buyer);
+    const P = await import("@/app/api/admin/products/route");
+    expect((await P.GET()).status).toBe(403);
+    as(null);
+    expect((await P.GET()).status).toBe(401);
+  });
+  it("운영자 추가·마지막 운영자는 못 뺀다", async () => {
+    as(admin);
+    const A = await import("@/app/api/admin/admins/route");
+    expect((await j(await A.POST(req({ email: "Sub@Example.com" })))).status).toBe(201);
+    let r = await j(await A.GET());
+    expect(r.body.admins.map((a) => a.email).sort()).toEqual(["mujuk73@gmail.com", "sub@example.com"]);
+    expect((await A.DELETE(new Request("http://t/x?email=sub%40example.com", { method: "DELETE" }))).status).toBe(200);
+    expect((await A.DELETE(new Request("http://t/x?email=mujuk73%40gmail.com", { method: "DELETE" }))).status).toBe(400);
+  });
+});
+
+let prodId;
+describe("상품 관리", () => {
+  it("등록·수정·공개 목록 반영", async () => {
+    as(admin);
+    const P = await import("@/app/api/admin/products/route");
+    let r = await j(await P.POST(req({ name: "시험 사료", desc: "한 줄", detail: "", spec: "1kg", price: 12000, stock: 2, cat: "food", for: ["dog"], art: "bag", tone: "sage", active: true })));
+    expect(r.status).toBe(201); prodId = r.body.product.id;
+    expect((await P.POST(req({ name: "", price: -1 }))).status).toBe(400);
+    const X = await import("@/app/api/admin/products/[id]/route");
+    r = await j(await X.PATCH(req({ price: 20000 }, "PATCH"), ctx({ id: prodId })));
+    expect(r.body.product.price).toBe(20000);
+    const Pub = await import("@/app/api/products/route");
+    r = await j(await Pub.GET());
+    expect(r.body.products.some((p) => p.id === prodId && p.price === 20000)).toBe(true);
+    expect(r.body.products.length).toBeGreaterThan(5); // 기본 상품도 들어 있음
+  });
+});
+
+let order;
+describe("주문·결제", () => {
+  it("재고보다 많이 담으면 거절, 주문은 서버 가격·배송비로 계산", async () => {
+    as(buyer);
+    const C = await import("@/app/api/cart/route");
+    expect((await C.PUT(req({ productId: prodId, qty: 3 }, "PUT"))).status).toBe(400);
+    expect((await C.PUT(req({ productId: prodId, qty: 1 }, "PUT"))).status).toBe(200);
+    const O = await import("@/app/api/orders/route");
+    expect((await O.POST(req({ recipient: "", phone: "", address: "" }))).status).toBe(400);
+    const r = await j(await O.POST(req({ recipient: "구매자", phone: "010-1234-5678", address: "서울시 어딘가 1", memo: "" })));
+    expect(r.status).toBe(201);
+    order = r.body.order;
+    expect(order.subtotal).toBe(20000); expect(order.shippingFee).toBe(3000); expect(order.total).toBe(23000);
+    expect(order.status).toBe("pending");
+    expect(order.code).toMatch(/^[A-Za-z0-9_=-]{6,64}$/);
+    expect((await j(await O.GET())).body.orders.length).toBe(0); // 결제 전 주문은 목록에 안 보임
+  });
+  it("금액이 다르면 승인 거절, 맞으면 결제 완료·재고 감소·장바구니 비움·알림", async () => {
+    as(buyer);
+    const F = await import("@/app/api/orders/confirm/route");
+    expect((await F.POST(req({ paymentKey: "pk_1", orderId: order.code, amount: 100 }))).status).toBe(400);
+    const r = await j(await F.POST(req({ paymentKey: "pk_1", orderId: order.code, amount: 23000 })));
+    expect(r.status).toBe(200); expect(r.body.order.status).toBe("paid");
+    expect(tossCalls.some((c) => c.url.includes("/v1/payments/confirm"))).toBe(true);
+    expect((await sql`SELECT stock FROM products WHERE id = ${prodId}`)[0].stock).toBe(1);
+    expect((await sql`SELECT count(*)::int n FROM cart_items WHERE user_id = ${buyer.id}`)[0].n).toBe(0);
+    // 같은 주문 다시 승인해도 두 번 처리되지 않음
+    const again = await F.POST(req({ paymentKey: "pk_1", orderId: order.code, amount: 23000 }));
+    expect([200, 400]).toContain(again.status);
+    expect((await sql`SELECT stock FROM products WHERE id = ${prodId}`)[0].stock).toBe(1);
+    const N = await import("@/app/api/notifications/route");
+    const n = await j(await N.GET());
+    expect(n.body.unread).toBeGreaterThan(0);
+  });
+  it("운영자 상태 변경 순서 지키기, 배송 시작 후 고객 취소 불가", async () => {
+    as(admin);
+    const X = await import("@/app/api/admin/orders/[id]/route");
+    expect((await X.PATCH(req({ status: "delivered" }, "PATCH"), ctx({ id: order.id }))).status).toBe(400);
+    expect((await j(await X.PATCH(req({ status: "preparing" }, "PATCH"), ctx({ id: order.id })))).body.order.status).toBe("preparing");
+    expect((await j(await X.PATCH(req({ status: "shipping" }, "PATCH"), ctx({ id: order.id })))).body.order.status).toBe("shipping");
+    as(buyer);
+    const K = await import("@/app/api/orders/[id]/cancel/route");
+    expect((await K.POST(req({}), ctx({ id: order.id }))).status).toBe(400);
+  });
+  it("결제 후 배송 전 취소하면 환불 요청·재고 복구", async () => {
+    as(buyer);
+    const C = await import("@/app/api/cart/route");
+    await C.PUT(req({ productId: prodId, qty: 1 }, "PUT"));
+    const O = await import("@/app/api/orders/route");
+    const o2 = (await j(await O.POST(req({ recipient: "구매자", phone: "010-1234-5678", address: "서울시 어딘가 1" })))).body.order;
+    const F = await import("@/app/api/orders/confirm/route");
+    await F.POST(req({ paymentKey: "pk_2", orderId: o2.code, amount: o2.total }));
+    expect((await sql`SELECT stock FROM products WHERE id = ${prodId}`)[0].stock).toBe(0);
+    const K = await import("@/app/api/orders/[id]/cancel/route");
+    const r = await j(await K.POST(req({}), ctx({ id: o2.id })));
+    expect(r.status).toBe(200); expect(r.body.order.status).toBe("cancelled");
+    expect(tossCalls.some((c) => c.url.includes("/pk_2/cancel"))).toBe(true);
+    expect((await sql`SELECT stock FROM products WHERE id = ${prodId}`)[0].stock).toBe(1);
+  });
+});
+
+describe("업체 예약", () => {
+  it("운영자가 업체 등록 → 보호자 신청 → 업체 확정·시간 제안 → 보호자 알림", async () => {
+    as(admin);
+    const B = await import("@/app/api/admin/businesses/route");
+    const b = (await j(await B.POST(req({ name: "시험동물병원", kind: "vet", address: "성남", phone: "031-000-0000", hours: "10~19", ownerEmail: "vet@example.com", active: true })))).body.business;
+    expect(b.id).toBeTruthy();
+    expect((globalThis.__MAILS ?? []).some((m) => m.to === "vet@example.com")).toBe(true);
+    as(buyer);
+    const S = await import("@/app/api/schedules/route");
+    const s = (await j(await S.POST(req({ petId, kind: "vet", businessId: b.id, date: "2027-01-05", time: "11:00", status: "planned" })))).body.schedule;
+    expect(s.status).toBe("requested"); // 업체 예약은 항상 신청 상태로 시작
+    expect(s.businessName).toBe("시험동물병원");
+    const PB = await import("@/app/api/partner/bookings/route");
+    expect((await PB.GET()).status).toBe(403); // 보호자는 업체 화면 못 봄
+    as(owner);
+    const list = (await j(await PB.GET())).body.bookings;
+    expect(list.map((x) => x.id)).toContain(s.id);
+    const X = await import("@/app/api/partner/bookings/[id]/route");
+    expect((await X.PATCH(req({ action: "propose", date: "bad" }, "PATCH"), ctx({ id: s.id }))).status).toBe(400);
+    let r = await j(await X.PATCH(req({ action: "propose", date: "2027-01-06", time: "14:00", reply: "6일 오후 2시 어떠세요?" }, "PATCH"), ctx({ id: s.id })));
+    expect(r.status).toBe(200);
+    r = await j(await X.PATCH(req({ action: "confirm", reply: "확정했어요" }, "PATCH"), ctx({ id: s.id })));
+    expect(r.status).toBe(200);
+    as(buyer);
+    const mine = (await j(await S.GET())).body.schedules.find((x) => x.id === s.id);
+    expect(mine.status).toBe("planned"); expect(mine.date).toBe("2027-01-06"); expect(mine.reply).toBe("확정했어요");
+    const N = await import("@/app/api/notifications/route");
+    const n = (await j(await N.GET())).body;
+    expect(n.notifications.some((x) => x.link === "/bookings")).toBe(true);
+    expect((await N.POST(req({}))).status).toBe(200);
+    expect((await j(await N.GET())).body.unread).toBe(0);
+  });
+});
+
+describe("내 정보", () => {
+  it("메일 알림 끄기·내보내기·탈퇴", async () => {
+    as(buyer);
+    const M = await import("@/app/api/me/route");
+    await M.PATCH(req({ notifyMail: false }, "PATCH"));
+    expect((await j(await M.GET())).body.user.notifyMail).toBe(false);
+    const E = await import("@/app/api/me/export/route");
+    const ex = await (await E.GET()).json();
+    expect(ex.pets.length).toBe(1); expect(ex.orders.length).toBe(2);
+    expect((await M.DELETE()).status).toBe(200);
+    expect((await sql`SELECT count(*)::int n FROM pets WHERE user_id = ${buyer.id}`)[0].n).toBe(0);
+  });
+});

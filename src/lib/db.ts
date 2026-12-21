@@ -120,6 +120,101 @@ async function ensureSchema() {
   // 시험 데이터 표시(내 정보 > 시험 데이터에서 넣고 지움). 반려동물을 지우면 기록·일정·루틴·사진도 함께 지워진다.
   await sql`ALTER TABLE pets ADD COLUMN IF NOT EXISTS sample boolean NOT NULL DEFAULT false`;
   await sql`ALTER TABLE cart_items ADD COLUMN IF NOT EXISTS sample boolean NOT NULL DEFAULT false`;
+
+  // 7단계: 운영자(여러 명) · 상품
+  await sql`CREATE TABLE IF NOT EXISTS admins (
+    email text PRIMARY KEY,
+    added_by text NOT NULL DEFAULT '',
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`;
+  await sql`INSERT INTO admins (email, added_by) SELECT 'mujuk73@gmail.com', 'seed' WHERE NOT EXISTS (SELECT 1 FROM admins)`;
+  await sql`CREATE TABLE IF NOT EXISTS products (
+    id text PRIMARY KEY,
+    name text NOT NULL,
+    descr text NOT NULL DEFAULT '',
+    detail text NOT NULL DEFAULT '',
+    spec text NOT NULL DEFAULT '',
+    price int NOT NULL,
+    cat text NOT NULL,
+    for_who text[] NOT NULL DEFAULT '{all}',
+    art text NOT NULL DEFAULT 'bag',
+    tone text NOT NULL DEFAULT 'sage',
+    image_url text,
+    stock int NOT NULL DEFAULT 100,
+    active boolean NOT NULL DEFAULT true,
+    pick boolean NOT NULL DEFAULT false,
+    is_new boolean NOT NULL DEFAULT false,
+    sort int NOT NULL DEFAULT 0,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now()
+  )`;
+  const pc = await sql`SELECT count(*)::int AS n FROM products`;
+  if (!pc[0].n) {
+    const { products } = await import("./products");
+    let i = 0;
+    for (const p of products) {
+      await sql`INSERT INTO products (id, name, descr, detail, spec, price, cat, for_who, art, tone, pick, is_new, sort)
+        VALUES (${p.id}, ${p.name}, ${p.desc}, ${p.detail}, ${p.spec}, ${p.price}, ${p.cat}, ${p.for}, ${p.art}, ${p.tone}, ${!!p.pick}, ${!!p.isNew}, ${i++})
+        ON CONFLICT (id) DO NOTHING`;
+    }
+  }
+
+  // 8단계: 주문(토스페이먼츠 시험 결제)
+  await sql`CREATE TABLE IF NOT EXISTS orders (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    code text UNIQUE NOT NULL,
+    user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    status text NOT NULL DEFAULT 'pending',
+    items jsonb NOT NULL,
+    subtotal int NOT NULL,
+    shipping_fee int NOT NULL,
+    total int NOT NULL,
+    recipient text NOT NULL,
+    phone text NOT NULL,
+    address text NOT NULL,
+    memo text NOT NULL DEFAULT '',
+    payment_key text,
+    payment_method text,
+    paid_at timestamptz,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now()
+  )`;
+  await sql`CREATE INDEX IF NOT EXISTS orders_user_idx ON orders(user_id, created_at DESC)`;
+
+  // 9단계: 업체(운영자가 등록·초대) · 업체 예약
+  await sql`CREATE TABLE IF NOT EXISTS businesses (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    name text NOT NULL,
+    kind text NOT NULL,
+    address text NOT NULL DEFAULT '',
+    phone text NOT NULL DEFAULT '',
+    hours text NOT NULL DEFAULT '',
+    owner_email text NOT NULL,
+    active boolean NOT NULL DEFAULT true,
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`;
+  await sql`ALTER TABLE schedules ADD COLUMN IF NOT EXISTS business_id uuid REFERENCES businesses(id) ON DELETE SET NULL`;
+  await sql`ALTER TABLE schedules ADD COLUMN IF NOT EXISTS reply text NOT NULL DEFAULT ''`;
+
+  // 10단계: 알림함 · 웹 푸시
+  await sql`CREATE TABLE IF NOT EXISTS notifications (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    title text NOT NULL,
+    body text NOT NULL DEFAULT '',
+    link text NOT NULL DEFAULT '',
+    dedupe text,
+    read_at timestamptz,
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`;
+  await sql`CREATE UNIQUE INDEX IF NOT EXISTS notifications_dedupe_idx ON notifications(user_id, dedupe) WHERE dedupe IS NOT NULL`;
+  await sql`CREATE TABLE IF NOT EXISTS push_subscriptions (
+    endpoint text PRIMARY KEY,
+    user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    keys jsonb NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`;
+  await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS notify_mail boolean NOT NULL DEFAULT true`;
 }
 
 export async function db() {

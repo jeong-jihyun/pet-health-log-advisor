@@ -1,6 +1,34 @@
 {
   "base": "http://localhost:3000",
-  "pages": ["/", "/pets", "/pets/buddy", "/pets/new", "/login", "/profile", "/services", "/shop", "/bookings", "/privacy"],
-  "sizes": [[390, 844], [884, 1104], [1440, 900]],
+  "pages": [
+    "/",
+    "/pets",
+    "/pets/buddy",
+    "/pets/new",
+    "/login",
+    "/profile",
+    "/services",
+    "/shop",
+    "/bookings",
+    "/privacy",
+    "/orders",
+    "/notifications",
+    "/admin",
+    "/partner"
+  ],
+  "sizes": [
+    [
+      390,
+      844
+    ],
+    [
+      884,
+      1104
+    ],
+    [
+      1440,
+      900
+    ]
+  ],
   "outDir": "layout-check"
 }

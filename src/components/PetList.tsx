@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useQueryParam } from "@/lib/care-client";
 import Icon from "./Icon";
 import PetPhoto from "./PetPhoto";
 import { Age } from "./Relative";
@@ -8,6 +9,8 @@ import { useSession } from "@/lib/session";
 import { SPECIES_LABEL } from "@/lib/demo";
 
 export default function PetList() {
+  const t = useQueryParam("tab");
+  const q = t ? `?tab=${encodeURIComponent(t)}` : "";
   const { pets, isDemo, loading } = useSession();
   return (
     <>
@@ -27,7 +30,7 @@ export default function PetList() {
       ) : (
         <div className="pet-grid">
           {pets.map((p) => (
-            <Link key={p.id} href={`/pets/${p.id}`} className="pet-card">
+            <Link key={p.id} href={`/pets/${p.id}${q}`} className="pet-card">
               <div className="pet-card__photo"><PetPhoto pet={p} shape="wide" /></div>
               <div className="pet-card__info">
                 <div className="grow">

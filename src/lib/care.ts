@@ -4,7 +4,7 @@ import { buildSample } from "./sample";
 
 export type ScheduleKind = Booking["kind"];
 export type ScheduleStatus = "requested" | "planned" | "done" | "cancelled";
-export type Schedule = { id: string; petId: string; kind: ScheduleKind; place: string; date: string; time: string; status: ScheduleStatus; note: string };
+export type Schedule = { id: string; petId: string; kind: ScheduleKind; place: string; date: string; time: string; status: ScheduleStatus; note: string; businessId?: string | null; businessName?: string | null; reply?: string };
 
 export type RoutineKind = "walk" | "meal" | "groom" | "play" | "other";
 export type Routine = { id: string; petId: string; kind: RoutineKind; title: string; repeat: "daily" | "weekly" | "monthly"; time: string; doneOn: string | null };
@@ -41,11 +41,13 @@ export function validateSchedule(raw: Record<string, unknown>): Result<Omit<Sche
   if (time && !TIME.test(time)) errors.time = "시간을 확인해 주세요.";
   const status = (["requested", "planned", "done", "cancelled"].includes(String(raw.status)) ? raw.status : "requested") as ScheduleStatus;
   if (Object.keys(errors).length) return { ok: false, errors };
-  return { ok: true, value: { petId, kind, place: str(raw.place, 40), date, time, status, note: str(raw.note, 300) } };
+  const businessId = str(raw.businessId, 40) || null;
+  return { ok: true, value: { petId, kind, place: str(raw.place, 40), date, time, status: businessId ? "requested" : status, note: str(raw.note, 300), businessId } };
 }
 export const rowToSchedule = (r: Record<string, unknown>): Schedule => ({
   id: String(r.id), petId: String(r.pet_id), kind: r.kind as ScheduleKind, place: String(r.place ?? ""),
   date: toDate(r.date) ?? "", time: String(r.time ?? ""), status: r.status as ScheduleStatus, note: String(r.note ?? ""),
+  businessId: r.business_id ? String(r.business_id) : null, businessName: (r.business_name as string) ?? null, reply: String(r.reply ?? ""),
 });
 
 export function validateRoutine(raw: Record<string, unknown>): Result<Omit<Routine, "id" | "doneOn">> {

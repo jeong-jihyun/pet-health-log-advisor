@@ -4,9 +4,10 @@ import type { PetRecord } from "./pet";
 import type { Me } from "./auth";
 import { pets as demoPets } from "./demo";
 
+export type SessionUser = Me & { admin?: boolean; partner?: boolean; notifyMail?: boolean };
 type Ctx = {
   loading: boolean;
-  user: Me | null;
+  user: SessionUser | null;
   pets: PetRecord[];
   /** 로그인 전에는 예시 반려동물을 보여 줍니다 */
   isDemo: boolean;
@@ -23,7 +24,7 @@ const SessionCtx = createContext<Ctx | null>(null);
 
 export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
-  const [user, setUser] = useState<Me | null>(null);
+  const [user, setUser] = useState<SessionUser | null>(null);
   const [pets, setPets] = useState<PetRecord[]>([]);
 
   const reload = useCallback(async () => {

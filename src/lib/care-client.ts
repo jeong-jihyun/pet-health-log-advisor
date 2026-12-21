@@ -59,3 +59,13 @@ export function useToday() {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   }, () => "");
 }
+
+const noSub = noop;
+/** 주소의 ?이름=값 을 읽는다(서버에서는 null). 화면 첫 탭·신청 창 열기에 사용 */
+export function useQueryParam(name: string): string | null {
+  return useSyncExternalStore(noSub, () => new URLSearchParams(location.search).get(name), () => null);
+}
+/** 브라우저에서만 참인 값(서버·첫 렌더는 false) */
+export function useClientFlag(read: () => boolean): boolean {
+  return useSyncExternalStore(noSub, read, () => false);
+}

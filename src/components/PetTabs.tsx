@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { useQueryParam } from "@/lib/care-client";
 import Link from "next/link";
 import Icon from "./Icon";
 import { UpcomingSchedules } from "./Schedules";
@@ -19,7 +20,11 @@ export default function PetTabs({ petId, petName }: { petId: string; petName: st
   const last = h.entries?.length ? h.entries[h.entries.length - 1] : null;
   const lastW = h.entries?.filter((e) => e.weightKg != null).slice(-1)[0];
   const lastV = h.entries?.filter((e) => e.vaccine).slice(-1)[0];
-  const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("overview");
+  type TabId = (typeof TABS)[number]["id"];
+  // ?tab=health 처럼 주소로 들어오면 그 탭을 먼저 연다(서비스 화면의 예방접종·건강 기록 카드)
+  const qTab = useQueryParam("tab");
+  const [picked, setTab] = useState<TabId | null>(null);
+  const tab: TabId = picked ?? (TABS.some((x) => x.id === qTab) ? (qTab as TabId) : "overview");
   return (
     <>
       <div className="tabs" role="tablist">

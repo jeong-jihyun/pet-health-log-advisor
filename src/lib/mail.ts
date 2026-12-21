@@ -4,6 +4,18 @@ export function mailReady() {
   return Boolean(process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD);
 }
 
+function transport() {
+  return nodemailer.createTransport({
+    service: "gmail",
+    auth: { user: process.env.GMAIL_USER, pass: process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, "") },
+  });
+}
+
+/** 일반 알림 메일 */
+export async function sendMail(to: string, subject: string, text: string) {
+  await transport().sendMail({ from: `"PAWNOTE Care" <${process.env.GMAIL_USER}>`, to, subject, text });
+}
+
 export async function sendCodeMail(to: string, code: string) {
   const t = nodemailer.createTransport({
     service: "gmail",

@@ -7,7 +7,8 @@ function Shape({ kind }: { kind: ArtKind }) {
   switch (kind) {
     case "bag": return (<>
       <path d="M38 20h44l6 56H32z" className="pa-fill" /><path d="M38 20l-3-6h50l-3 6" />
-      <circle cx="60" cy="48" r="11" className="pa-soft" /><path d="M55 46a2 2.4 0 1 0 0-.1M65 46a2 2.4 0 1 0 0-.1M60 53c-3 0-4 2.5-4 3.4 0 1 1.3 1.1 2 .8.8-.3 1.2-.4 2-.4s1.2.1 2 .4c.7.3 2 .2 2-.8 0-.9-1-3.4-4-3.4z" />
+      {/* 발바닥 무늬(얼굴처럼 보이지 않게 발가락 4개 + 큰 발바닥) */}
+      <ellipse cx="60" cy="52" rx="8" ry="6.5" className="pa-soft" /><circle cx="50" cy="43" r="3.2" className="pa-soft" /><circle cx="56" cy="38.5" r="3.2" className="pa-soft" /><circle cx="64" cy="38.5" r="3.2" className="pa-soft" /><circle cx="70" cy="43" r="3.2" className="pa-soft" />
       <path d="M42 68h36" /></>);
     case "can": return (<>
       <ellipse cx="60" cy="30" rx="24" ry="7" className="pa-fill" /><path d="M36 30v34c0 4 11 7 24 7s24-3 24-7V30" className="pa-fill" />

@@ -1,5 +1,5 @@
 "use client";
-import { Suspense } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Icon from "./Icon";
@@ -44,6 +44,23 @@ function LoginLink() {
   return <Link href={`/login?next=${encodeURIComponent(path)}`} className="btn btn--primary btn--sm">로그인</Link>;
 }
 
+/** 알림 종: 읽지 않은 알림 수(1분마다 확인) */
+function Bell() {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    const load = () => fetch("/api/notifications", { cache: "no-store" }).then((r) => r.json()).then((d) => { if (alive) setN(d.unread ?? 0); }).catch(() => {});
+    const t0 = setTimeout(load, 0);
+    const t = setInterval(load, 60000);
+    return () => { alive = false; clearTimeout(t0); clearInterval(t); };
+  }, []);
+  return (
+    <Link href="/notifications" className="round-btn bell" aria-label={n ? `알림 ${n}개` : "알림"}>
+      <Icon name="bell" size={18} />{n > 0 && <span className="bell__dot">{n > 9 ? "9+" : n}</span>}
+    </Link>
+  );
+}
+
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const { user, loading } = useSession();
   return (
@@ -57,7 +74,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           {!loading && !user ? (
             <Suspense fallback={<Link href="/login" className="btn btn--primary btn--sm">로그인</Link>}><LoginLink /></Suspense>
           ) : (
-            <Link href="/profile" className="round-btn" aria-label="내 정보"><Icon name="user" size={18} /></Link>
+            <>
+              {user && <Bell />}
+              <Link href="/profile" className="round-btn" aria-label="내 정보"><Icon name="user" size={18} /></Link>
+            </>
           )}
         </div>
       </header>
