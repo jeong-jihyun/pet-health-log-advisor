@@ -16,7 +16,7 @@ export default function ProfilePage() {
     <>
       <div className="eyebrow">MY PAWNOTE</div>
       <h1 className="headline">내 정보</h1>
-      <div style={{ maxWidth: 640 }}>
+      <div className="narrow">
         <AccountCard />
         <div className="section-head"><h2>설정과 관리</h2></div>
         <div className="menu">

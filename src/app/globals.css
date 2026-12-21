@@ -1,6 +1,11 @@
 /* PAWNOTE Care — 디자인 토큰 (기획서 v3.1 Bright Neutral Pet Lifestyle)
    화이트·뉴트럴 85~90% / 보조 파스텔 8~12% / 카라멜·샌드 2~3% */
 :root {
+  /* 화면 폭 규칙 (docs/화면-폭-규칙.md) — 폭은 이 4개 값만 쓴다 */
+  --w-narrow: 640px;  /* 목록·입력 화면: 예약, 내 정보, 등록·수정 폼 */
+  --w-mid: 680px;     /* 600~839px 태블릿 본문 */
+  --w-wide: 1040px;   /* 840px 이상 넓은 화면 본문 최대 */
+  --w-login: 440px;   /* 로그인 카드(가운데 정렬) */
   --bg: #F8F9F7;
   --paper: #FFFFFF;
   --ink: #28312D;
@@ -216,8 +221,8 @@ button { cursor: pointer; }
 .status-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .status { border-radius: 15px; padding: 12px 4px; text-align: center; font-size: 12px; font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 6px; }
 
-/* 목록형 화면: 버튼·제목 줄·목록·안내를 같은 폭으로 */
-.narrow { max-width: 640px; }
+/* 목록형 화면: 버튼·제목 줄·목록·안내를 같은 폭으로 묶는다 */
+.narrow, .content > .narrow { max-width: var(--w-narrow); }
 .list { display: grid; gap: 10px; }
 .list-item { background: var(--paper); border-radius: var(--r-md); padding: 12px 14px; display: flex; align-items: center; gap: 12px; box-shadow: var(--shadow); }
 .list-item .right { margin-left: auto; text-align: right; font-size: 13px; white-space: nowrap; }
@@ -256,7 +261,7 @@ button { cursor: pointer; }
 }
 
 @media (min-width: 600px) {
-  .content { max-width: 680px; }
+  .content { max-width: var(--w-mid); }
   .pet-grid { grid-template-columns: repeat(2, 1fr); }
   .shop-grid { grid-template-columns: repeat(3, 1fr); }
   .hero { min-height: 250px; }
@@ -278,16 +283,16 @@ button { cursor: pointer; }
   .sidenav__note { margin-top: auto; font-size: 12px; color: var(--muted); line-height: 1.6; padding: 0 8px; }
   .tabbar { display: none; }
   .content { margin-left: var(--side-w); max-width: none; padding: 24px 32px 48px; }
-  .content > * { max-width: 1040px; }
+  .content > * { max-width: var(--w-wide); }
   .service-grid { grid-template-columns: repeat(4, 1fr); }
   .shop-grid { grid-template-columns: repeat(3, 1fr); }
   .pet-grid { grid-template-columns: repeat(3, 1fr); }
   .home-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 28px; align-items: start; }
-  .detail-grid { max-width: 680px; }
+  .detail-grid { max-width: var(--w-mid); }
 }
 
 @media (min-width: 1100px) {
-  .detail-grid { max-width: 1040px; display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 28px; align-items: start; }
+  .detail-grid { max-width: var(--w-wide); display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 28px; align-items: start; }
   .detail-grid .tabs { margin-top: 0; }
 }
 
@@ -298,7 +303,7 @@ button { cursor: pointer; }
 }
 
 /* ---------- 2단계: 로그인·입력 ---------- */
-.login { max-width: 440px; margin: 0 auto; padding-top: 8px; }
+.login { max-width: var(--w-login); margin: 0 auto; padding-top: 8px; }
 .login__social { display: grid; gap: 10px; margin: 18px 0; }
 .social { display: flex; align-items: center; justify-content: center; height: 50px; border-radius: 14px; font-size: 15px; font-weight: 800; }
 .social--kakao { background: #FEE500; color: rgba(0, 0, 0, 0.85); }
@@ -327,7 +332,7 @@ textarea.input { resize: vertical; min-height: 84px; }
 .check { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; margin-bottom: 16px; align-self: end; padding-bottom: 12px; }
 .check input { width: 18px; height: 18px; accent-color: var(--caramel); }
 
-.pet-form { max-width: 640px; }
+.pet-form { max-width: var(--w-narrow); }
 .pet-form__photo { display: flex; gap: 16px; align-items: flex-start; background: var(--paper); border-radius: var(--r-lg); padding: 16px; box-shadow: var(--shadow); margin-bottom: 20px; }
 .pet-form__preview .pet-photo--round { width: 84px; height: 84px; }
 .tone-pick { display: flex; gap: 8px; margin-top: 10px; }
