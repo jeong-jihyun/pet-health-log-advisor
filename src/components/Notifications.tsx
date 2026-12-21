@@ -21,7 +21,7 @@ export default function Notifications() {
   return (
     <div className="narrow">
       {list == null ? <div className="empty">불러오는 중…</div> : list.length === 0 ? (
-        <div className="card empty">아직 알림이 없어요. 예약 결과, 주문 상태, 접종 예정일을 여기로 알려 드려요.</div>
+        <div className="card empty">아직 알림이 없어요. 예약 결과, 주문 상태, 접종 예정일, 찜한 상품 소식을 여기로 알려 드려요.</div>
       ) : (
         <div className="list">
           {list.map((n) => (

@@ -9,6 +9,8 @@
     "/profile",
     "/services",
     "/shop",
+    "/shop/p/p1",
+    "/shop?wish=1",
     "/bookings",
     "/privacy",
     "/orders",

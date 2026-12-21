@@ -13,7 +13,8 @@ export function RoleLinks() {
   if (!user) return null;
   const rows: [string, string, string, string, string][] = [
     ["/orders", "bag", "sand", "내 주문", "주문·배송 상태, 취소"],
-    ["/notifications", "bell", "blue", "알림함", "예약 결과·주문 상태·접종 예정일"],
+    ["/shop?wish=1", "heart", "rose", "찜한 상품", "가격 인하·재입고 소식을 알려 드려요"],
+    ["/notifications", "bell", "blue", "알림함", "예약·주문·접종 예정일·찜한 상품 소식"],
   ];
   if (user.partner) rows.push(["/partner", "stetho", "sage", "업체 화면", "들어온 예약 신청 확정·거절"]);
   if (user.admin) rows.push(["/admin", "shield", "lav", "운영자 화면", "상품·주문·업체·운영자 관리"]);
@@ -41,6 +42,8 @@ export function AccountSettings() {
   const router = useRouter();
   const [mailPick, setMail] = useState<boolean | null>(null);
   const mail = mailPick ?? user?.notifyMail !== false;
+  const [wishPick, setWish] = useState<boolean | null>(null);
+  const wish = wishPick ?? user?.notifyWish !== false;
   const supported = useClientFlag(() => "serviceWorker" in navigator && "PushManager" in window);
   const [pushState, setPush] = useState<"unknown" | "on" | "off">("unknown");
   const push = supported ? pushState : "unsupported";
@@ -52,6 +55,7 @@ export function AccountSettings() {
   if (!user) return null;
 
   async function toggleMail() { const v = !mail; setMail(v); await send("/api/me", "PATCH", { notifyMail: v }).catch(() => setMail(!v)); }
+  async function toggleWish() { const v = !wish; setWish(v); await send("/api/me", "PATCH", { notifyWish: v }).catch(() => setWish(!v)); }
   async function togglePush() {
     setMsg("");
     try {
@@ -88,6 +92,11 @@ export function AccountSettings() {
           <span className="ico ico--sage"><Icon name="bell" size={18} /></span>
           <div className="grow"><b>휴대폰 알림(웹 푸시)</b><div className="muted ellipsis">{push === "unsupported" ? "이 브라우저는 지원하지 않아요" : "예약 결과·주문·접종 예정일"}</div></div>
           <span className={`switch${push === "on" ? " is-on" : ""}`} aria-hidden />
+        </button>
+        <button type="button" className="menu__row" onClick={toggleWish} aria-pressed={wish}>
+          <span className="ico ico--rose"><Icon name="heart" size={18} /></span>
+          <div className="grow"><b>찜한 상품 소식</b><div className="muted ellipsis">가격 인하·재입고·품절 임박</div></div>
+          <span className={`switch${wish ? " is-on" : ""}`} aria-hidden />
         </button>
       </div>
       {msg && <div className="notice notice--warn"><Icon name="alert" size={16} /><span>{msg}</span></div>}

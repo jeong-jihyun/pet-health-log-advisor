@@ -187,6 +187,39 @@ describe("업체 예약", () => {
   });
 });
 
+describe("찜·알림", () => {
+  it("찜한 상품의 가격 인하·품절 임박·재입고를 한 번씩 알린다", async () => {
+    const W = await import("@/app/api/wishlist/route");
+    const X = await import("@/app/api/admin/products/[id]/route");
+    const M = await import("@/app/api/me/route");
+    const patch = async (b) => { as(admin); return j(await X.PATCH(req(b, "PATCH"), ctx({ id: "p1" }))); };
+    const got = async () => (await sql`SELECT title, body, link FROM notifications WHERE user_id = ${buyer.id} AND dedupe LIKE 'wish-%' ORDER BY created_at`).map((x) => x.title);
+    as(buyer);
+    expect((await W.PUT(req({ productId: "p1", on: true }, "PUT"))).status).toBe(200);
+    expect((await W.PUT(req({ productId: "p5", on: true }, "PUT"))).status).toBe(404); // 보류 상품
+    expect((await j(await W.GET())).body.ids).toEqual(["p1"]);
+    await patch({ name: "데일리 케어 사료" }); expect(await got()).toEqual([]);
+    await patch({ price: 33000 }); await patch({ price: 29000 }); expect(await got()).toEqual([]); // 올렸다 되돌린 가격은 할인이 아님
+    await patch({ price: 25000 }); expect(await got()).toEqual(["찜한 상품 가격이 내려갔어요"]);
+    expect((await sql`SELECT body, link FROM notifications WHERE user_id = ${buyer.id} AND dedupe = 'wish-price-p1-25000'`)[0]).toMatchObject({ body: "데일리 케어 사료 · 29,000원 → 25,000원", link: "/shop/p/p1" });
+    await patch({ stock: 3 }); expect((await got()).at(-1)).toBe("찜한 상품이 얼마 남지 않았어요");
+    await patch({ stock: 0 }); expect((await got()).length).toBe(2);
+    await patch({ stock: 10 }); expect((await got()).at(-1)).toBe("찜한 상품이 다시 들어왔어요");
+    as(buyer); await M.PATCH(req({ notifyWish: false }, "PATCH"));
+    await patch({ price: 20000 }); expect((await got()).length).toBe(3); // 끄면 안 보냄
+    // 다른 사람이 주문해 재고가 줄어도 알린다 / 본인 주문은 제외
+    await sql`UPDATE users SET notify_wish = true WHERE id = ${buyer.id}`;
+    await sql`DELETE FROM notifications WHERE user_id = ${buyer.id} AND dedupe LIKE 'wish-%'`;
+    const { moveStock } = await import("@/lib/wish");
+    const items = [{ productId: "p1", name: "", spec: "", price: 0, qty: 6 }];
+    await moveStock(items, -1, buyer.id); expect(await got()).toEqual([]);
+    await moveStock(items, 1, buyer.id); await moveStock(items, -1, owner.id); expect(await got()).toEqual(["찜한 상품이 얼마 남지 않았어요"]);
+    expect((await sql`SELECT stock FROM products WHERE id = 'p1'`)[0].stock).toBe(4);
+    as(buyer); await W.PUT(req({ productId: "p1", on: false }, "PUT"));
+    expect((await j(await W.GET())).body.ids).toEqual([]);
+  });
+});
+
 describe("내 정보", () => {
   it("메일 알림 끄기·내보내기·탈퇴", async () => {
     as(buyer);

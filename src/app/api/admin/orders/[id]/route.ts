@@ -4,6 +4,7 @@ import { isUuid } from "@/lib/pet-access";
 import { needAdmin } from "@/lib/roles";
 import { cancelPayment } from "@/lib/toss";
 import { notifyUsers } from "@/lib/notify";
+import { moveStock } from "@/lib/wish";
 import { ORDER_STATUS, rowToOrder, type OrderItem, type OrderStatus } from "@/lib/shop";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -24,7 +25,7 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
   if (status === "cancelled" && o.payment_key) {
     const t = await cancelPayment(String(o.payment_key), "판매자 취소");
     if (!t.ok) return json({ error: "cancel_failed", message: String(t.data.message ?? "결제 취소에 실패했어요.") }, 400);
-    for (const i of o.items as OrderItem[]) await r.sql`UPDATE products SET stock = stock + ${i.qty} WHERE id = ${i.productId}`;
+    await moveStock(o.items as OrderItem[], 1, String(o.user_id));
   }
   const up = await r.sql`UPDATE orders SET status = ${status}, updated_at = now() WHERE id = ${id} RETURNING *`;
   await notifyUsers([String(o.user_id)], { title: `주문 상태: ${ORDER_STATUS[status as OrderStatus]}`, body: String(o.code), link: "/orders" });

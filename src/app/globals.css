@@ -563,3 +563,12 @@ button.menu__row { width: 100%; text-align: left; font: inherit; color: inherit;
 /* 재고 수량 */
 .mini-tag--plain { background: #f1f1ee; color: #5f6763; }
 .qty button:disabled { opacity: .35; cursor: not-allowed; }
+
+/* 찜·공유 */
+.product-card { position: relative; }
+.wish-btn { position: absolute; top: 14px; right: 14px; z-index: 2; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .9); color: var(--muted); cursor: pointer; }
+.wish-btn.is-on, .wish-tool.is-on, .chip--wish.is-active { color: #C4604F; }
+.wish-btn.is-on svg path, .wish-tool.is-on svg path, .chip--wish.is-active svg path { fill: currentColor; }
+.chip--wish { display: inline-flex; align-items: center; gap: 4px; }
+.view-tools { display: flex; gap: 8px; margin: 4px 0 12px; }
+.view-tools .btn { flex: 1; }

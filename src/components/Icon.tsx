@@ -22,6 +22,7 @@ const PATHS: Record<string, string> = {
   bowl: "M3 11h18a9 9 0 0 1-18 0zM8 7c0-1 1-1 1-2M12 7c0-1 1-1 1-2M16 7c0-1 1-1 1-2",
   activity: "M3 12h4l3-7 4 14 3-7h4",
   image: "M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15 9.5a1.5 1.5 0 1 0 0-.1z",
+  share: "M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1",
   alert: "M12 3 2 20h20zM12 10v4M12 17v.5",
 };
 

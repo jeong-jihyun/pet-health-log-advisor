@@ -3,6 +3,7 @@ import { json } from "@/lib/http";
 import { needUser } from "@/lib/pet-access";
 import { confirmPayment } from "@/lib/toss";
 import { notifyAdmins, notifyUsers } from "@/lib/notify";
+import { moveStock } from "@/lib/wish";
 import { rowToOrder, type OrderItem } from "@/lib/shop";
 
 // 결제창에서 돌아온 뒤 서버에서 결제 승인 → 주문 확정, 재고 차감, 장바구니 비우기, 알림
@@ -19,7 +20,7 @@ export async function POST(req: NextRequest) {
   const up = await r.sql`UPDATE orders SET status = 'paid', payment_key = ${String(paymentKey)}, payment_method = ${String(t.data.method ?? "")},
     paid_at = now(), updated_at = now() WHERE id = ${o.id} AND status = 'pending' RETURNING *`;
   if (!up[0]) return json({ order: rowToOrder((await r.sql`SELECT * FROM orders WHERE id = ${o.id}`)[0]) });
-  for (const i of o.items as OrderItem[]) await r.sql`UPDATE products SET stock = GREATEST(stock - ${i.qty}, 0) WHERE id = ${i.productId}`;
+  await moveStock(o.items as OrderItem[], -1, r.me.id);
   await r.sql`DELETE FROM cart_items WHERE user_id = ${r.me.id}`;
   const order = rowToOrder(up[0]);
   await notifyUsers([r.me.id], { title: "주문이 접수됐어요", body: `${order.code} · ${order.total.toLocaleString("ko-KR")}원`, link: "/orders" });

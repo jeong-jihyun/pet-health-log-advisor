@@ -55,7 +55,9 @@ for arg in [a for a in sys.argv[1:] if a != "--match"]:
         fg = Image.new("RGB", (w, w))
         fg.paste(im, (0, top))
         im = Image.composite(fg, bg, mask)
-    ImageOps.fit(im, (800, 800), Image.LANCZOS).save(f"public/products/{pid}.webp", quality=82, method=6)
+    im = ImageOps.fit(im, (800, 800), Image.LANCZOS)
+    im.save(f"public/products/{pid}.webp", quality=82, method=6)
+    im.save(f"public/products/og/{pid}.jpg", quality=82)  # 공유 미리보기용
     if pid not in ids:
         ids.append(pid)
 new = ", ".join(f'"{i}"' for i in ids)

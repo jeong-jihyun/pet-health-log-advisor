@@ -256,6 +256,16 @@ async function ensureSchema() {
     created_at timestamptz NOT NULL DEFAULT now()
   )`;
   await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS notify_mail boolean NOT NULL DEFAULT true`;
+  // 찜: price는 찜한 때(또는 마지막 인하 알림 때)의 가격
+  await sql`CREATE TABLE IF NOT EXISTS wishlist (
+    user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    product_id text NOT NULL,
+    price int NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (user_id, product_id)
+  )`;
+  await sql`CREATE INDEX IF NOT EXISTS wishlist_product_idx ON wishlist(product_id)`;
+  await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS notify_wish boolean NOT NULL DEFAULT true`;
 }
 
 export async function db() {

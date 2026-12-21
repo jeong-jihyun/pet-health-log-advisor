@@ -33,6 +33,7 @@ function demo() {
 export const useSchedules = () => useList<Schedule>("/api/schedules", "schedules", () => demo().s);
 export const useRoutines = () => useList<Routine>("/api/routines", "routines", () => demo().r);
 export const usePhotos = (petId: string) => useList<Photo>(`/api/pets/${petId}/photos`, "photos", () => []);
+export const useWish = () => useList<string>("/api/wishlist", "ids", () => []);
 export const useCart = () => useList<CartItem>("/api/cart", "items", () => []);
 
 // 사진을 긴 변 1280px webp로 줄여 올리고 주소를 받는다

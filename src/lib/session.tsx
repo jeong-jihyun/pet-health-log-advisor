@@ -4,7 +4,7 @@ import type { PetRecord } from "./pet";
 import type { Me } from "./auth";
 import { pets as demoPets } from "./demo";
 
-export type SessionUser = Me & { admin?: boolean; partner?: boolean; notifyMail?: boolean };
+export type SessionUser = Me & { admin?: boolean; partner?: boolean; notifyMail?: boolean; notifyWish?: boolean };
 type Ctx = {
   loading: boolean;
   user: SessionUser | null;

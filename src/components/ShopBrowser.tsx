@@ -1,14 +1,14 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Icon from "./Icon";
 import { AddressField, PhoneInput } from "./Fields";
 import ProductArt from "./ProductArt";
 import { FOR_LABEL, PRODUCT_CATS, products as SEED, SEED_LIST_PRICE, discountOf, photoOf, won, type ProductCat, type ProductFor } from "@/lib/products";
 import { shippingFor, FREE_SHIPPING_FROM, type ShopProduct } from "@/lib/shop";
 import { useSession } from "@/lib/session";
-import { send, useCart } from "@/lib/care-client";
+import { send, useCart, useWish } from "@/lib/care-client";
 import type { CartItem } from "@/lib/care";
 
 type Sort = "pick" | "low" | "high";
@@ -49,6 +49,7 @@ function Badges({ p }: { p: Product }) {
 export default function ShopBrowser() {
   const router = useRouter();
   const sp = useSearchParams();
+  const linkedId = useParams<{ id?: string }>().id ?? null; // 공유 링크(/shop/p/번호)로 들어온 경우
   const initial = sp.get("cat") as ProductCat | null;
   const { user } = useSession();
   const [products, setProducts] = useState<Product[]>(SEED_LIST);
@@ -56,32 +57,40 @@ export default function ShopBrowser() {
   const [ship, setShip] = useState({ recipient: "", phone: "", postcode: "", address: "", addressDetail: "", memo: "" });
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [paying, setPaying] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    fetch("/api/products", { cache: "no-store" }).then((r) => r.json()).then((d) => { if (alive && Array.isArray(d.products)) setProducts(d.products); }).catch(() => {});
-    return () => { alive = false; };
-  }, []);
   const [cat, setCat] = useState<ProductCat | "all">(initial && PRODUCT_CATS.some((c) => c.id === initial) ? initial : "all");
   const [who, setWho] = useState<ProductFor | "any">("any");
   const [sort, setSort] = useState<Sort>("pick");
   const [q, setQ] = useState("");
   const { items, setItems, isDemo } = useCart();
   const [open, setOpen] = useState(sp.get("cart") === "1");
-  const [view, setView] = useState<Product | null>(null);
+  const [viewId, setViewId] = useState<string | null>(linkedId);
+  const view = products.find((p) => p.id === viewId) ?? null;
+  const { items: wishItems, setItems: setWishItems } = useWish();
+  const wishes = wishItems ?? [];
+  const [wishOnly, setWishOnly] = useState(sp.get("wish") === "1");
   const [shown, setShown] = useState(PAGE);
   const [done, setDone] = useState(false);
   const [toast, setToast] = useState("");
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/products", { cache: "no-store" }).then((r) => r.json()).then((d) => { 
+      if (!alive || !Array.isArray(d.products)) return;
+      setProducts(d.products);
+      if (linkedId && !d.products.some((p: Product) => p.id === linkedId)) { setViewId(null); setToast("지금은 판매하지 않는 상품이에요"); setTimeout(() => setToast(""), 2500); }
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, [linkedId]);
   const cart = items ?? [];
 
   const list = useMemo(() => {
     const word = q.trim();
-    const xs = products.filter((p) => (cat === "all" || p.cat === cat)
+    const xs = products.filter((p) => (!wishOnly || (wishItems ?? []).includes(p.id)) && (cat === "all" || p.cat === cat)
       && (who === "any" || p.for.includes(who) || p.for.includes("all"))
       && (!word || (p.name + p.desc + p.detail).includes(word)));
     if (sort === "low") return [...xs].sort((a, b) => a.price - b.price);
     if (sort === "high") return [...xs].sort((a, b) => b.price - a.price);
     return [...xs].sort((a, b) => Number(!!b.pick) - Number(!!a.pick));
-  }, [products, cat, who, sort, q]);
+  }, [products, cat, who, sort, q, wishOnly, wishItems]);
   const count = cart.reduce((n, c) => n + c.qty, 0);
   const total = cart.reduce((n, c) => n + (products.find((p) => p.id === c.productId)?.price ?? 0) * c.qty, 0);
   const qtyOf = (id: string) => cart.find((c) => c.productId === id)?.qty ?? 0;
@@ -102,6 +111,31 @@ export default function ShopBrowser() {
     await setQty(p.id, Math.min(99, qtyOf(p.id) + 1));
     setToast(`담았어요 · ${p.name}`); setTimeout(() => setToast(""), 1600);
   }
+  const say = (t: string, ms = 1800) => { setToast(t); setTimeout(() => setToast(""), ms); };
+  const loginTo = (id?: string) => router.push(`/login?next=${encodeURIComponent(id ? `/shop/p/${id}` : "/shop?wish=1")}`);
+  function closeView() {
+    setViewId(null);
+    if (linkedId) window.history.replaceState(null, "", "/shop");
+  }
+  async function toggleWish(p: Product) {
+    if (isDemo) { loginTo(p.id); return; }
+    const on = !wishes.includes(p.id), prev = wishes;
+    setWishItems(on ? [p.id, ...wishes] : wishes.filter((x) => x !== p.id));
+    try {
+      await send("/api/wishlist", "PUT", { productId: p.id, on });
+      say(!on ? "찜을 뺐어요" : p.stock <= 0 ? "다시 들어오면 알려 드릴게요" : "찜했어요 · 가격이 내려가면 알려 드릴게요", 2200);
+    } catch { setWishItems(prev); say("찜하지 못했어요. 다시 눌러 주세요"); }
+  }
+  // 폰은 공유 창(카카오톡·문자 등), 안 되는 기기는 링크 복사
+  async function share(p: Product) {
+    const url = `${window.location.origin}/shop/p/${p.id}`;
+    if (navigator.share) {
+      try { await navigator.share({ title: p.name, text: `${p.name} · ${won(p.price)}`, url }); return; }
+      catch (e) { if ((e as Error).name === "AbortError") return; }
+    }
+    try { await navigator.clipboard.writeText(url); say("링크를 복사했어요. 붙여넣어 보내 주세요", 2200); }
+    catch { window.prompt("아래 링크를 복사해 주세요", url); }
+  }
   const fee = shippingFor(total);
   // 배송 정보 저장(주문서 만들기) → 결제 페이지(/shop/pay). 결제가 끝나면 /shop/pay/success 에서 승인한다.
   async function makeOrder() {
@@ -115,7 +149,7 @@ export default function ShopBrowser() {
   }
 
   // 검색·조건이 없을 때만 진열 코너를 보여 준다
-  const plain = cat === "all" && who === "any" && !q.trim();
+  const plain = !wishOnly && cat === "all" && who === "any" && !q.trim();
   const live = products.filter((p) => p.stock > 0);
   const best = live.filter((p) => (p.sold ?? 0) > 0).sort((a, b) => (b.sold ?? 0) - (a.sold ?? 0));
   const corners: [string, string, Product[]][] = [
@@ -126,7 +160,7 @@ export default function ShopBrowser() {
   ];
   const card = (p: Product) => (
             <div key={p.id} className="product-card">
-              <button type="button" className="product-card__open" onClick={() => setView(p)} aria-label={`${p.name} 자세히 보기`}>
+              <button type="button" className="product-card__open" onClick={() => setViewId(p.id)} aria-label={`${p.name} 자세히 보기`}>
                 <div className={`product-card__photo tone-${p.tone}`}>
                   <ProductPic p={p} />
                   {p.stock <= 0 && <span className="product-flag product-flag--out">품절</span>}
@@ -137,9 +171,11 @@ export default function ShopBrowser() {
                 <Price p={p} />
                 <Badges p={p} />
               </button>
+              <button type="button" className={`wish-btn${wishes.includes(p.id) ? " is-on" : ""}`} aria-pressed={wishes.includes(p.id)} aria-label={`${p.name} 찜하기`} onClick={() => void toggleWish(p)}><Icon name="heart" size={18} /></button>
               {isDemo
                 ? <Link href="/login?next=/shop" className="btn btn--ghost btn--sm">담기</Link>
-                : <button type="button" className="btn btn--ghost btn--sm" disabled={p.stock <= 0} onClick={() => add(p)}>{p.stock <= 0 ? "품절" : qtyOf(p.id) ? `담기 (${qtyOf(p.id)})` : "담기"}</button>}
+                : p.stock <= 0 ? <button type="button" className="btn btn--ghost btn--sm" onClick={() => void toggleWish(p)}>{wishes.includes(p.id) ? "입고 알림 신청됨" : "입고 알림 받기"}</button>
+                : <button type="button" className="btn btn--ghost btn--sm" onClick={() => add(p)}>{qtyOf(p.id) ? `담기 (${qtyOf(p.id)})` : "담기"}</button>}
             </div>
   );
 
@@ -150,9 +186,10 @@ export default function ShopBrowser() {
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="상품을 검색해 보세요" aria-label="상품 검색" />
       </label>
       <div className="chips">
-        <button type="button" className={`chip${cat === "all" ? " is-active" : ""}`} onClick={() => setCat("all")}>전체</button>
+        <button type="button" className={`chip${cat === "all" && !wishOnly ? " is-active" : ""}`} onClick={() => { setCat("all"); setWishOnly(false); }}>전체</button>
+        <button type="button" className={`chip chip--wish${wishOnly ? " is-active" : ""}`} aria-pressed={wishOnly} onClick={() => { if (isDemo) { loginTo(); return; } setWishOnly(!wishOnly); setCat("all"); setWho("any"); }}><Icon name="heart" size={14} /> 찜{wishes.length ? ` ${wishes.length}` : ""}</button>
         {PRODUCT_CATS.map((c) => (
-          <button key={c.id} type="button" className={`chip${cat === c.id ? " is-active" : ""}`} onClick={() => setCat(c.id)}>{c.label}</button>
+          <button key={c.id} type="button" className={`chip${cat === c.id && !wishOnly ? " is-active" : ""}`} onClick={() => { setCat(c.id); setWishOnly(false); }}>{c.label}</button>
         ))}
       </div>
       <div className="shop-filter">
@@ -193,7 +230,7 @@ export default function ShopBrowser() {
         </>
       )}
       <div className="section-head">
-        <h2>{plain ? "전체 상품" : "상품"} <span className="muted">{list.length}개</span></h2>
+        <h2>{wishOnly ? "찜한 상품" : plain ? "전체 상품" : "상품"} <span className="muted">{list.length}개</span></h2>
         {isDemo ? <Link href="/login?next=/shop" className="link">로그인하고 담기</Link>
           : <button type="button" className="btn btn--ghost btn--sm" onClick={() => { setDone(false); setStep("cart"); setOpen(true); }}><Icon name="bag" size={16} /> 장바구니 {count}</button>}
       </div>
@@ -202,7 +239,7 @@ export default function ShopBrowser() {
           {list.slice(0, shown).map(card)}
         </div>
       ) : (
-        <div className="card empty">찾는 상품이 없어요. 다른 말로 검색하거나 조건을 바꿔 보세요.</div>
+        <div className="card empty">{wishOnly && !q.trim() ? "아직 찜한 상품이 없어요. 마음에 드는 상품의 하트를 눌러 보세요. 가격이 내려가거나 다시 들어오면 알려 드려요." : "찾는 상품이 없어요. 다른 말로 검색하거나 조건을 바꿔 보세요."}</div>
       )}
       {list.length > shown && <button type="button" className="btn btn--ghost btn--block shop-more" onClick={() => setShown((n) => n + PAGE)}>상품 더 보기 ({shown}/{list.length})</button>}
       <div className="notice">
@@ -212,13 +249,17 @@ export default function ShopBrowser() {
       {toast && <div className="toast" role="status">{toast}</div>}
 
       {view && (
-        <div className="sheet" role="dialog" aria-modal="true" aria-label={view.name} onClick={() => setView(null)}>
+        <div className="sheet" role="dialog" aria-modal="true" aria-label={view.name} onClick={closeView}>
           <div className="sheet__panel" onClick={(e) => e.stopPropagation()}>
-            <div className="sheet__head"><h3 className="ellipsis">{view.name}</h3><button type="button" className="icon-btn" onClick={() => setView(null)}>닫기</button></div>
+            <div className="sheet__head"><h3 className="ellipsis">{view.name}</h3><button type="button" className="icon-btn" onClick={closeView}>닫기</button></div>
             <div className="sheet__body">
               <div className={`product-hero tone-${view.tone}`}><ProductPic p={view} size="big" /></div>
               <Price p={view} big />
               <Badges p={view} />
+              <div className="view-tools">
+                <button type="button" className={`btn btn--ghost btn--sm wish-tool${wishes.includes(view.id) ? " is-on" : ""}`} aria-pressed={wishes.includes(view.id)} onClick={() => void toggleWish(view)}><Icon name="heart" size={16} /> {wishes.includes(view.id) ? "찜했어요" : "찜하기"}</button>
+                <button type="button" className="btn btn--ghost btn--sm" onClick={() => void share(view)}><Icon name="share" size={16} /> 공유하기</button>
+              </div>
               <div className="tag-row">
                 <span className="tag">{PRODUCT_CATS.find((c) => c.id === view.cat)?.label}</span>
                 {view.for.map((f) => <span key={f} className="tag">{FOR_LABEL[f]}</span>)}
@@ -229,14 +270,15 @@ export default function ShopBrowser() {
             </div>
             <div className="sheet__actions">
               {isDemo
-                ? <Link href="/login?next=/shop" className="btn btn--primary">로그인하고 담기</Link>
+                ? <Link href={`/login?next=${encodeURIComponent(`/shop/p/${view.id}`)}`} className="btn btn--primary">로그인하고 담기</Link>
                 : qtyOf(view.id) > 0
                   ? <><div className="qty">
                       <button type="button" aria-label="하나 빼기" onClick={() => setQty(view.id, qtyOf(view.id) - 1)}>−</button>
                       <span>{qtyOf(view.id)}</span>
                       <button type="button" aria-label="하나 더하기" disabled={qtyOf(view.id) >= view.stock} onClick={() => setQty(view.id, Math.min(99, qtyOf(view.id) + 1))}>+</button>
-                    </div><button type="button" className="btn btn--primary" onClick={() => { setView(null); setDone(false); setStep("cart"); setOpen(true); }}>장바구니 보기</button></>
-                  : <button type="button" className="btn btn--primary" disabled={view.stock <= 0} onClick={() => add(view)}>{view.stock <= 0 ? "품절" : "장바구니에 담기"}</button>}
+                    </div><button type="button" className="btn btn--primary" onClick={() => { closeView(); setDone(false); setStep("cart"); setOpen(true); }}>장바구니 보기</button></>
+                  : view.stock <= 0 ? <button type="button" className="btn btn--primary" onClick={() => void toggleWish(view)}>{wishes.includes(view.id) ? "입고 알림 신청됨" : "입고되면 알림 받기"}</button>
+                  : <button type="button" className="btn btn--primary" onClick={() => add(view)}>장바구니에 담기</button>}
             </div>
           </div>
         </div>

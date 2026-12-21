@@ -11,8 +11,8 @@ export async function GET() {
     if (!user) return json({ user: null });
     const roles = await rolesOf(user);
     const sql = await db();
-    const pref = await sql`SELECT notify_mail FROM users WHERE id = ${user.id}`;
-    return json({ user: { ...user, admin: roles.admin, partner: roles.businessIds.length > 0, notifyMail: !!pref[0]?.notify_mail } });
+    const pref = await sql`SELECT notify_mail, notify_wish FROM users WHERE id = ${user.id}`;
+    return json({ user: { ...user, admin: roles.admin, partner: roles.businessIds.length > 0, notifyMail: !!pref[0]?.notify_mail, notifyWish: !!pref[0]?.notify_wish } });
   } catch (e) {
     console.error("me", e);
     return json({ user: null, error: "server" }, 500);
@@ -26,6 +26,7 @@ export async function PATCH(req: NextRequest) {
   const b = await req.json().catch(() => ({}));
   const sql = await db();
   if (typeof b.notifyMail === "boolean") await sql`UPDATE users SET notify_mail = ${b.notifyMail} WHERE id = ${me.id}`;
+  if (typeof b.notifyWish === "boolean") await sql`UPDATE users SET notify_wish = ${b.notifyWish} WHERE id = ${me.id}`;
   if (b.name !== undefined) {
     const v = String(b.name ?? "").trim().slice(0, 30);
     if (!v) return json({ error: "invalid" }, 400);
@@ -47,6 +48,7 @@ export async function DELETE() {
   if (paid[0].n) {
     // 주문 기록이 사용자에 묶여 있어 계정 행은 남기고 개인정보만 지운다
     await sql`DELETE FROM pets WHERE user_id = ${me.id}`;
+    await sql`DELETE FROM wishlist WHERE user_id = ${me.id}`;
     await sql`DELETE FROM sessions WHERE user_id = ${me.id}`;
     await sql`DELETE FROM accounts WHERE user_id = ${me.id}`;
     await sql`UPDATE users SET email = NULL, name = '탈퇴 회원', image = NULL WHERE id = ${me.id}`;
