@@ -574,3 +574,5 @@ button.menu__row { width: 100%; text-align: left; font: inherit; color: inherit;
 .view-tools .btn { flex: 1; }
 .sheet__body > .product-hero:has(.product-img) { width: 100%; max-width: 380px; margin-inline: auto; }
 .toast { width: max-content; max-width: calc(100vw - 32px); }
+/* 창 뒤 어두운 배경과 안내 문구는 본문 최대 폭의 영향을 받지 않는다 */
+.sheet.sheet { max-width: none !important; margin: 0 !important; }
