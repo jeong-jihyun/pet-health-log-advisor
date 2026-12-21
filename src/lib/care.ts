@@ -1,5 +1,6 @@
 // 서버·화면 공용: 일정(모의 예약), 루틴, 앨범, 장바구니
-import { bookings as demoBookings, products, type Booking } from "./demo";
+import { products, type Booking } from "./demo";
+import { buildSample } from "./sample";
 
 export type ScheduleKind = Booking["kind"];
 export type ScheduleStatus = "requested" | "planned" | "done" | "cancelled";
@@ -70,14 +71,13 @@ export const rowToPhoto = (r: Record<string, unknown>): Photo => ({
 
 export const productById = (id: string) => products.find((p) => p.id === id);
 
-/** 로그인 전 예시 */
-export const DEMO_SCHEDULES: Schedule[] = demoBookings.map((b) => ({ ...b, time: b.time, note: "" }));
-export const DEMO_ROUTINES: Routine[] = [
-  { id: "r1", petId: "buddy", kind: "walk", title: "아침 산책", repeat: "daily", time: "08:00", doneOn: null },
-  { id: "r2", petId: "buddy", kind: "meal", title: "식사", repeat: "daily", time: "09:00", doneOn: null },
-  { id: "r3", petId: "buddy", kind: "groom", title: "그루밍", repeat: "monthly", time: "", doneOn: null },
-  { id: "r4", petId: "lily", kind: "play", title: "낚싯대 놀이", repeat: "daily", time: "20:00", doneOn: null },
-];
+/** 로그인 전 예시: 시험 데이터와 같은 내용(오늘 기준으로 그때그때 만든다) */
+export function demoSchedules(today: string): Schedule[] {
+  return buildSample(today).flatMap((p) => p.schedules.map((x, i) => ({ ...x, id: `${p.demoId}-s${i}`, petId: p.demoId })));
+}
+export function demoRoutines(today: string): Routine[] {
+  return buildSample(today).flatMap((p) => p.routines.map((x, i) => ({ ...x, id: `${p.demoId}-r${i}`, petId: p.demoId, doneOn: null })));
+}
 
 export const localToday = () => {
   const d = new Date();

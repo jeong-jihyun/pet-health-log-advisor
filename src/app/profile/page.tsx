@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Icon from "@/components/Icon";
 import AccountCard from "@/components/AccountCard";
+import SampleDataCard from "@/components/SampleDataCard";
 
 export const metadata = { title: "내 정보 — PAWNOTE Care" };
 
@@ -18,6 +19,7 @@ export default function ProfilePage() {
       <h1 className="headline">내 정보</h1>
       <div className="narrow">
         <AccountCard />
+        <SampleDataCard />
         <div className="section-head"><h2>설정과 관리</h2></div>
         <div className="menu">
           {MENU.map((m) => (

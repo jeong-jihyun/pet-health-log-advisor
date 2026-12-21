@@ -55,9 +55,9 @@ export default function Home() {
             <Link href="/shop" className="link">쇼핑 <Icon name="chevron" size={14} /></Link>
           </div>
           <div className="quick-grid">
-            {PRODUCT_CATS.map((c, i) => (
+            {PRODUCT_CATS.slice(0, 4).map((c) => (
               <Link key={c.id} href={`/shop?cat=${c.id}`} className="quick">
-                <span className={`ico ico--${["sage", "blue", "lav", "sand"][i]}`}><Icon name={["bowl", "heart", "scissors", "bag"][i]} size={20} /></span>
+                <span className={`ico ico--${c.tone}`}><Icon name={c.icon} size={20} /></span>
                 {c.label}
               </Link>
             ))}

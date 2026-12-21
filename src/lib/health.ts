@@ -1,4 +1,5 @@
 // 서버·화면 공용: 건강 기록 구조, 입력 검사, 안내 규칙(petlog/advice.py를 옮김)
+import { buildSample } from "./sample";
 // 진단·약 이름·용량 안내는 하지 않는다. 기준 수치는 수의사 검수 전 예시다.
 
 export type Condition = "good" | "ok" | "bad";
@@ -122,20 +123,14 @@ export function advise(entries: HealthEntry[], today: string): Advice {
   return { urgent: [...urgent].sort(), watch, weight, nextVaccine: upcoming[0] ?? null };
 }
 
-/** 로그인 전 예시 기록 */
+/** 로그인 전 예시 기록(시험 데이터와 같은 내용) */
+const demoMemo: { day?: string; map?: Record<string, HealthEntry[]> } = {};
 export function demoEntries(petId: string): HealthEntry[] {
-  const day = (n: number) => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
-  const e = (n: number, p: Partial<HealthEntry>): HealthEntry => ({ id: `demo-${n}`, date: day(n), weightKg: null, condition: null, symptoms: [], vaccine: "", nextVaccine: null, note: "", ...p });
-  const all: Record<string, HealthEntry[]> = {
-    buddy: [
-      e(28, { weightKg: 28.4, condition: "good" }),
-      e(21, { weightKg: 28.2, condition: "good", vaccine: "종합백신", nextVaccine: day(-337) }),
-      e(14, { weightKg: 28.0, condition: "ok", symptoms: ["식욕부진"], note: "사료를 반쯤 남김" }),
-      e(7, { weightKg: 28.1, condition: "good" }),
-      e(1, { weightKg: 28.3, condition: "good", note: "산책 40분" }),
-    ],
-    lily: [e(10, { weightKg: 4.3, condition: "good" }), e(2, { weightKg: 4.2, condition: "ok" })],
-    coco: [e(5, { weightKg: 1.8, condition: "good" })],
-  };
-  return all[petId] ?? [];
+  const d = new Date();
+  const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  if (demoMemo.day !== day) {
+    demoMemo.day = day;
+    demoMemo.map = Object.fromEntries(buildSample(day).map((p) => [p.demoId, p.health.map((h, i) => ({ ...h, id: `demo-${p.demoId}-${i}` }))]));
+  }
+  return demoMemo.map?.[petId] ?? [];
 }
