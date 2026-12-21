@@ -127,6 +127,10 @@ export const products: Product[] = [
   P("p80", "나무 갉이 블록", "이갈이 놀이", 7200, "toy", ["rabbit"], "stick", "sand", "6개입", "칠하지 않은 사과나무 조각이에요. 마음껏 갉게 해 주세요.", { isNew: true }),
 ];
 
+/** 사진이 준비된 상품(public/products/<id>.webp). 새 사진을 넣으면 여기에 번호만 추가한다 */
+export const PHOTO_IDS = ["p1", "p2", "p3", "p9", "p14", "p17"];
+export const photoOf = (id: string) => (PHOTO_IDS.includes(id) ? `/products/${id}.webp` : null);
+
 /** 할인 전 가격 예시(운영자 화면에서 바꾸거나 지울 수 있음) */
 export const SEED_LIST_PRICE: Record<string, number> = { p1: 34000, p11: 23000, p27: 25000, p31: 36000, p41: 38000, p46: 21000, p58: 17000, p66: 29000, p70: 42000, p78: 24000 };
 export const discountOf = (p: { price: number; listPrice?: number | null }) => (p.listPrice && p.listPrice > p.price ? Math.round((1 - p.price / p.listPrice) * 100) : 0);

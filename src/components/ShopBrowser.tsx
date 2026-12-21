@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Icon from "./Icon";
 import { AddressField, PhoneInput } from "./Fields";
 import ProductArt from "./ProductArt";
-import { FOR_LABEL, PRODUCT_CATS, products as SEED, SEED_LIST_PRICE, discountOf, won, type ProductCat, type ProductFor } from "@/lib/products";
+import { FOR_LABEL, PRODUCT_CATS, products as SEED, SEED_LIST_PRICE, discountOf, photoOf, won, type ProductCat, type ProductFor } from "@/lib/products";
 import { shippingFor, FREE_SHIPPING_FROM, type ShopProduct } from "@/lib/shop";
 import { useSession } from "@/lib/session";
 import { send, useCart } from "@/lib/care-client";
@@ -15,7 +15,7 @@ type Sort = "pick" | "low" | "high";
 const FOR_FILTERS: (ProductFor | "any")[] = ["any", "dog", "cat", "rabbit"];
 
 type Product = ShopProduct;
-const SEED_LIST: Product[] = SEED.map((p) => ({ ...p, listPrice: SEED_LIST_PRICE[p.id] ?? null, imageUrl: null, stock: 100, active: true }));
+const SEED_LIST: Product[] = SEED.map((p) => ({ ...p, listPrice: SEED_LIST_PRICE[p.id] ?? null, imageUrl: photoOf(p.id), stock: 100, active: true }));
 
 /** 상품 그림: 운영자가 올린 사진이 있으면 사진, 없으면 기본 그림 */
 export function ProductPic({ p, size }: { p: Product; size?: "big" }) {

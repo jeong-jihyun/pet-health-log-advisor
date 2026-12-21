@@ -552,3 +552,10 @@ button.menu__row { width: 100%; text-align: left; font: inherit; color: inherit;
   .shop-banner div { background: linear-gradient(90deg, #F3F3F0 38%, rgba(243,243,240,0) 62%); }
   .shop-pets img { height: 170px; object-position: center 35%; }
 }
+
+/* 상품 사진이 잘 보이게 정사각형에 가깝게 */
+.product-card__photo { height: auto; aspect-ratio: 1 / 0.92; }
+.product-card__photo .product-img { position: absolute; inset: 0; }
+.product-card__photo .product-flag { z-index: 1; }
+.product-hero { overflow: hidden; }
+.product-hero:has(.product-img) { height: auto; aspect-ratio: 1 / 1; max-height: 380px; }

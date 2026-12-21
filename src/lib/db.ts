@@ -175,6 +175,15 @@ async function ensureSchema() {
     await sql`INSERT INTO seed_flags (name) VALUES ('products_2') ON CONFLICT DO NOTHING`;
   }
 
+  // 준비된 상품 사진은 상품마다 한 번만 넣는다(운영자가 바꾸거나 뺀 사진은 건드리지 않음)
+  const { PHOTO_IDS, photoOf } = await import("./products");
+  const flags = new Set((await sql`SELECT name FROM seed_flags WHERE name LIKE 'photo_%'`).map((r) => String(r.name)));
+  for (const id of PHOTO_IDS) {
+    if (flags.has(`photo_${id}`)) continue;
+    await sql`UPDATE products SET image_url = ${photoOf(id)} WHERE id = ${id} AND image_url IS NULL`;
+    await sql`INSERT INTO seed_flags (name) VALUES (${`photo_${id}`}) ON CONFLICT DO NOTHING`;
+  }
+
   // 8단계: 주문(토스페이먼츠 시험 결제)
   await sql`CREATE TABLE IF NOT EXISTS orders (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

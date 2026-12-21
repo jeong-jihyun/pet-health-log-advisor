@@ -52,7 +52,7 @@ export function validateProduct(raw: Record<string, unknown>) {
   const stock = Math.round(Number(raw.stock ?? 0)); if (!Number.isFinite(stock) || stock < 0 || stock > 100000) errors.stock = "재고는 0 이상으로 적어 주세요.";
   const cat = CATS.includes(String(raw.cat)) ? String(raw.cat) : ""; if (!cat) errors.cat = "분류를 골라 주세요.";
   const forWho = Array.isArray(raw.for) ? raw.for.map(String).filter((x) => FORS.includes(x)) : [];
-  const imageUrl = typeof raw.imageUrl === "string" && raw.imageUrl.includes(".blob.vercel-storage.com/") ? raw.imageUrl : null;
+  const imageUrl = typeof raw.imageUrl === "string" && (raw.imageUrl.includes(".blob.vercel-storage.com/") || /^\/products\/p\d+\.webp$/.test(raw.imageUrl)) ? raw.imageUrl : null;
   if (Object.keys(errors).length) return { ok: false as const, errors };
   return { ok: true as const, value: {
     name, desc: s("desc", 40), detail: s("detail", 600), spec: s("spec", 40), price, listPrice: lp || null, stock, cat,
