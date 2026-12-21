@@ -128,7 +128,7 @@ export const products: Product[] = [
 ];
 
 /** 사진이 준비된 상품(public/products/<id>.webp). 새 사진을 넣으면 여기에 번호만 추가한다 */
-export const PHOTO_IDS = ["p1", "p2", "p3", "p9", "p14", "p17"];
+export const PHOTO_IDS = ["p1", "p2", "p3", "p9", "p14", "p17", "p27", "p31", "p36", "p46", "p49", "p56"];
 export const photoOf = (id: string) => (PHOTO_IDS.includes(id) ? `/products/${id}.webp` : null);
 
 /** 할인 전 가격 예시(운영자 화면에서 바꾸거나 지울 수 있음) */
