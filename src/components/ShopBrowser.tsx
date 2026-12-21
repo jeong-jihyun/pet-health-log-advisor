@@ -15,7 +15,7 @@ type Sort = "pick" | "low" | "high";
 const FOR_FILTERS: (ProductFor | "any")[] = ["any", "dog", "cat", "rabbit"];
 
 type Product = ShopProduct;
-const SEED_LIST: Product[] = SEED.filter((p) => photoOf(p.id)).map((p) => ({ ...p, listPrice: SEED_LIST_PRICE[p.id] ?? null, imageUrl: photoOf(p.id), stock: 100, active: true }));
+const SEED_LIST: Product[] = SEED.filter((p) => photoOf(p.id)).map((p) => ({ ...p, listPrice: SEED_LIST_PRICE[p.id] ?? null, imageUrl: photoOf(p.id), stock: Infinity, active: true })); // 재고는 서버 값을 받은 뒤에만 표시
 
 /** 상품 그림: 운영자가 올린 사진이 있으면 사진, 없으면 기본 그림 */
 export function ProductPic({ p, size }: { p: Product; size?: "big" }) {
@@ -39,7 +39,9 @@ function Badges({ p }: { p: Product }) {
   return (
     <div className="mini-tags">
       {p.price >= FREE_SHIPPING_FROM && <span className="mini-tag mini-tag--sage">무료배송</span>}
-      {p.stock > 0 && p.stock <= 5 && <span className="mini-tag mini-tag--rose">{p.stock}개 남음</span>}
+      {Number.isFinite(p.stock) && p.stock > 0 && (p.stock <= 5
+        ? <span className="mini-tag mini-tag--rose">{p.stock}개 남음</span>
+        : <span className="mini-tag mini-tag--plain">재고 {p.stock.toLocaleString("ko-KR")}개</span>)}
     </div>
   );
 }
@@ -96,6 +98,7 @@ export default function ShopBrowser() {
     });
   }
   async function add(p: Product) {
+    if (qtyOf(p.id) >= p.stock) { setToast(`재고가 ${p.stock}개라 더 담을 수 없어요`); setTimeout(() => setToast(""), 1800); return; }
     await setQty(p.id, Math.min(99, qtyOf(p.id) + 1));
     setToast(`담았어요 · ${p.name}`); setTimeout(() => setToast(""), 1600);
   }
@@ -220,7 +223,7 @@ export default function ShopBrowser() {
                 <span className="tag">{PRODUCT_CATS.find((c) => c.id === view.cat)?.label}</span>
                 {view.for.map((f) => <span key={f} className="tag">{FOR_LABEL[f]}</span>)}
                 <span className="tag">{view.spec}</span>
-                <span className="tag">{view.stock > 0 ? `재고 ${view.stock}` : "품절"}</span>
+                {view.stock <= 0 && <span className="tag">품절</span>}
               </div>
               <p className="product-detail">{view.detail}</p>
             </div>
@@ -231,7 +234,7 @@ export default function ShopBrowser() {
                   ? <><div className="qty">
                       <button type="button" aria-label="하나 빼기" onClick={() => setQty(view.id, qtyOf(view.id) - 1)}>−</button>
                       <span>{qtyOf(view.id)}</span>
-                      <button type="button" aria-label="하나 더하기" onClick={() => setQty(view.id, Math.min(99, qtyOf(view.id) + 1))}>+</button>
+                      <button type="button" aria-label="하나 더하기" disabled={qtyOf(view.id) >= view.stock} onClick={() => setQty(view.id, Math.min(99, qtyOf(view.id) + 1))}>+</button>
                     </div><button type="button" className="btn btn--primary" onClick={() => { setView(null); setDone(false); setStep("cart"); setOpen(true); }}>장바구니 보기</button></>
                   : <button type="button" className="btn btn--primary" disabled={view.stock <= 0} onClick={() => add(view)}>{view.stock <= 0 ? "품절" : "장바구니에 담기"}</button>}
             </div>
@@ -274,11 +277,11 @@ export default function ShopBrowser() {
                     return (
                       <div key={c.productId} className="list-item">
                         <span className={`cart-thumb tone-${p.tone}`}><ProductPic p={p} /></span>
-                        <div className="grow"><b className="ellipsis">{p.name}</b><div className="muted">{won(p.price)}{p.spec ? ` · ${p.spec}` : ""}</div></div>
+                        <div className="grow"><b className="ellipsis">{p.name}</b><div className="muted">{won(p.price)}{p.spec ? ` · ${p.spec}` : ""}{p.stock <= 0 ? " · 품절" : Number.isFinite(p.stock) ? ` · 재고 ${p.stock.toLocaleString("ko-KR")}개` : ""}</div></div>
                         <div className="qty">
                           <button type="button" aria-label="하나 빼기" onClick={() => setQty(p.id, c.qty - 1)}>−</button>
                           <span>{c.qty}</span>
-                          <button type="button" aria-label="하나 더하기" onClick={() => setQty(p.id, Math.min(99, c.qty + 1))}>+</button>
+                          <button type="button" aria-label="하나 더하기" disabled={c.qty >= p.stock} onClick={() => setQty(p.id, Math.min(99, c.qty + 1))}>+</button>
                         </div>
                       </div>
                     );

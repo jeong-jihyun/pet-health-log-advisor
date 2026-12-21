@@ -559,3 +559,7 @@ button.menu__row { width: 100%; text-align: left; font: inherit; color: inherit;
 .product-card__photo .product-flag { z-index: 1; }
 .product-hero { overflow: hidden; }
 .product-hero:has(.product-img) { height: auto; aspect-ratio: 1 / 1; max-height: 380px; }
+
+/* 재고 수량 */
+.mini-tag--plain { background: #f1f1ee; color: #5f6763; }
+.qty button:disabled { opacity: .35; cursor: not-allowed; }
