@@ -2,9 +2,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import Icon from "./Icon";
-import BookingRow from "./BookingRow";
+import { UpcomingSchedules } from "./Schedules";
+import { GalleryTab, RoutineTab } from "./PetExtras";
 import HealthTab, { useHealth } from "./HealthTab";
-import { bookings } from "@/lib/demo";
 import { CONDITION_LABEL } from "@/lib/health";
 
 const TABS = [
@@ -20,7 +20,6 @@ export default function PetTabs({ petId, petName }: { petId: string; petName: st
   const lastW = h.entries?.filter((e) => e.weightKg != null).slice(-1)[0];
   const lastV = h.entries?.filter((e) => e.vaccine).slice(-1)[0];
   const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("overview");
-  const mine = bookings.filter((b) => b.petId === petId);
   return (
     <>
       <div className="tabs" role="tablist">
@@ -43,26 +42,15 @@ export default function PetTabs({ petId, petName }: { petId: string; petName: st
             <h2>다음 케어 일정</h2>
             <Link href="/bookings" className="link">예약 <Icon name="chevron" size={14} /></Link>
           </div>
-          {mine.length ? mine.map((b) => <BookingRow key={b.id} b={b} />) : <div className="card empty">예정된 일정이 없어요.</div>}
+          <UpcomingSchedules petId={petId} />
         </>
       )}
 
       {tab === "health" && <HealthTab petId={petId} petName={petName} h={h} />}
 
-      {tab === "routine" && (
-        <div className="list">
-          <div className="list-item"><span className="ico ico--sand"><Icon name="sun" size={18} /></span><div className="grow"><b>아침 산책</b><div className="muted">매일 오전 8:00</div></div></div>
-          <div className="list-item"><span className="ico ico--sage"><Icon name="bowl" size={18} /></span><div className="grow"><b>식사</b><div className="muted">매일 오전 9:00 · 오후 6:00</div></div></div>
-          <div className="list-item"><span className="ico ico--lav"><Icon name="scissors" size={18} /></span><div className="grow"><b>그루밍</b><div className="muted">한 달에 한 번</div></div></div>
-        </div>
-      )}
+      {tab === "routine" && <RoutineTab petId={petId} />}
 
-      {tab === "gallery" && (
-        <div className="card empty">
-          <span className="ico ico--blue" style={{ margin: "0 auto 10px" }}><Icon name="image" size={20} /></span>
-          소중한 순간을 사진으로 남겨 보세요.<br />사진 올리기는 2단계에서 연결됩니다.
-        </div>
-      )}
+      {tab === "gallery" && <GalleryTab petId={petId} petName={petName} />}
     </>
   );
 }

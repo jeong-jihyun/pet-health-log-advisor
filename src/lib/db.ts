@@ -76,6 +76,47 @@ async function ensureSchema() {
     created_at timestamptz NOT NULL DEFAULT now()
   )`;
   await sql`CREATE INDEX IF NOT EXISTS health_pet_date_idx ON health_entries(pet_id, date)`;
+  // 4단계: 일정(병원·그루밍·접종 — 실제 업체로 보내지 않는 모의 신청), 루틴
+  await sql`CREATE TABLE IF NOT EXISTS schedules (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    pet_id uuid NOT NULL REFERENCES pets(id) ON DELETE CASCADE,
+    kind text NOT NULL,
+    place text NOT NULL DEFAULT '',
+    date date NOT NULL,
+    time text NOT NULL DEFAULT '',
+    status text NOT NULL DEFAULT 'planned',
+    note text NOT NULL DEFAULT '',
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`;
+  await sql`CREATE INDEX IF NOT EXISTS schedules_user_date_idx ON schedules(user_id, date)`;
+  await sql`CREATE TABLE IF NOT EXISTS routines (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    pet_id uuid NOT NULL REFERENCES pets(id) ON DELETE CASCADE,
+    kind text NOT NULL,
+    title text NOT NULL,
+    repeat text NOT NULL DEFAULT 'daily',
+    time text NOT NULL DEFAULT '',
+    done_on date,
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`;
+  // 앨범
+  await sql`CREATE TABLE IF NOT EXISTS pet_photos (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    pet_id uuid NOT NULL REFERENCES pets(id) ON DELETE CASCADE,
+    url text NOT NULL,
+    caption text NOT NULL DEFAULT '',
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`;
+  // 5단계: 장바구니(모의, 결제 없음)
+  await sql`CREATE TABLE IF NOT EXISTS cart_items (
+    user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    product_id text NOT NULL,
+    qty int NOT NULL DEFAULT 1,
+    PRIMARY KEY (user_id, product_id)
+  )`;
 }
 
 export async function db() {

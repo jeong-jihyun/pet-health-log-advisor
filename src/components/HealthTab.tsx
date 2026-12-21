@@ -4,7 +4,8 @@ import Link from "next/link";
 import Icon from "./Icon";
 import HealthForm from "./HealthForm";
 import { useSession } from "@/lib/session";
-import { advise, CONDITION_LABEL, DEMO_ENTRIES, DISCLAIMER, type HealthEntry } from "@/lib/health";
+import { advise, CONDITION_LABEL, demoEntries, DISCLAIMER, type HealthEntry } from "@/lib/health";
+import { useToday } from "@/lib/care-client";
 
 export const today = () => {
   const d = new Date();
@@ -25,7 +26,7 @@ export function useHealth(petId: string) {
       .catch(() => { if (alive) setError("기록을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요."); });
     return () => { alive = false; };
   }, [petId, isDemo]);
-  const list = isDemo ? DEMO_ENTRIES[petId] ?? [] : entries;
+  const list = isDemo ? demoEntries(petId) : entries;
   const sorted = (xs: HealthEntry[]) => [...xs].sort((a, b) => a.date.localeCompare(b.date));
   return {
     isDemo,
@@ -41,7 +42,8 @@ export function useHealth(petId: string) {
 }
 
 function AdviceCard({ entries }: { entries: HealthEntry[] }) {
-  const a = useMemo(() => advise(entries, today()), [entries]);
+  const t = useToday();
+  const a = useMemo(() => advise(entries, t || "1970-01-01"), [entries, t]);
   const calm = !a.urgent.length && !a.watch.length && !a.weight?.flag;
   return (
     <div className={`advice${a.urgent.length ? " advice--urgent" : calm ? "" : " advice--watch"}`}>

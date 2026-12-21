@@ -1,8 +1,8 @@
 import Link from "next/link";
 import Icon from "@/components/Icon";
 import HomePets, { Greeting } from "@/components/HomePets";
-import BookingRow from "@/components/BookingRow";
-import { bookings, PRODUCT_CATS } from "@/lib/demo";
+import { UpcomingSchedules } from "@/components/Schedules";
+import { PRODUCT_CATS } from "@/lib/demo";
 
 const QUICK = [
   { href: "/services", label: "병원 케어", icon: "stetho", tone: "sage" },
@@ -12,7 +12,6 @@ const QUICK = [
 ];
 
 export default function Home() {
-  const upcoming = bookings.filter((b) => b.status !== "done").slice(0, 3);
   return (
     <>
       <Greeting />
@@ -49,7 +48,7 @@ export default function Home() {
             <h2>다가오는 일정</h2>
             <Link href="/bookings" className="link">전체 보기 <Icon name="chevron" size={14} /></Link>
           </div>
-          {upcoming.map((b) => <BookingRow key={b.id} b={b} />)}
+          <UpcomingSchedules />
 
           <div className="section-head">
             <h2>인기 카테고리</h2>
@@ -66,7 +65,7 @@ export default function Home() {
 
           <div className="notice">
             <Icon name="info" size={16} />
-            <span>일정은 아직 예시예요. 일정 등록과 알림은 4단계에서 연결됩니다.</span>
+            <span>로그인하면 내 일정이 보여요. 예약 신청은 업체로 전송되지 않는 모의 기능이에요.</span>
           </div>
         </div>
       </div>

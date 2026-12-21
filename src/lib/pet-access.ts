@@ -16,3 +16,10 @@ export async function ownPet(ctx: { params: Promise<{ id: string }> }) {
   if (!rows[0]) return { error: json({ error: "not_found" }, 404) };
   return { me, sql, petId: id };
 }
+
+/** 로그인만 확인 */
+export async function needUser() {
+  const me = await currentUser();
+  if (!me) return { error: json({ error: "login" }, 401) };
+  return { me, sql: await db() };
+}

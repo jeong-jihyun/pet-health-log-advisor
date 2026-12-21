@@ -123,10 +123,10 @@ export function advise(entries: HealthEntry[], today: string): Advice {
 }
 
 /** 로그인 전 예시 기록 */
-export const DEMO_ENTRIES: Record<string, HealthEntry[]> = (() => {
+export function demoEntries(petId: string): HealthEntry[] {
   const day = (n: number) => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
   const e = (n: number, p: Partial<HealthEntry>): HealthEntry => ({ id: `demo-${n}`, date: day(n), weightKg: null, condition: null, symptoms: [], vaccine: "", nextVaccine: null, note: "", ...p });
-  return {
+  const all: Record<string, HealthEntry[]> = {
     buddy: [
       e(28, { weightKg: 28.4, condition: "good" }),
       e(21, { weightKg: 28.2, condition: "good", vaccine: "종합백신", nextVaccine: day(-337) }),
@@ -137,4 +137,5 @@ export const DEMO_ENTRIES: Record<string, HealthEntry[]> = (() => {
     lily: [e(10, { weightKg: 4.3, condition: "good" }), e(2, { weightKg: 4.2, condition: "ok" })],
     coco: [e(5, { weightKg: 1.8, condition: "good" })],
   };
-})();
+  return all[petId] ?? [];
+}

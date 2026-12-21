@@ -7,7 +7,7 @@ export const metadata = { title: "내 정보 — PAWNOTE Care" };
 const MENU = [
   { href: "/pets", icon: "paw", tone: "sand", title: "반려동물 관리", desc: "프로필과 기본 정보" },
   { href: "/pets", icon: "note", tone: "sage", title: "건강 기록", desc: "체중·컨디션·예방접종" },
-  { href: "/bookings", icon: "bell", tone: "blue", title: "알림 설정", desc: "예방접종·케어 알림 (4단계)" },
+  { href: "/bookings", icon: "bell", tone: "blue", title: "일정·알림", desc: "다가오는 예약·접종 일정" },
   { href: "/profile", icon: "shield", tone: "lav", title: "개인정보·이용 안내", desc: "하는 일과 하지 않는 일" },
 ];
 
