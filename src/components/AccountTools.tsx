@@ -18,7 +18,7 @@ export function RoleLinks() {
   if (user.partner) rows.push(["/partner", "stetho", "sage", "업체 화면", "들어온 예약 신청 확정·거절"]);
   if (user.admin) rows.push(["/admin", "shield", "lav", "운영자 화면", "상품·주문·업체·운영자 관리"]);
   return (
-    <div className="menu" style={{ marginBottom: 12 }}>
+    <div className="menu" style={{ margin: "12px 0" }}>
       {rows.map(([href, icon, tone, title, desc]) => (
         <Link key={href} href={href} className="menu__row">
           <span className={`ico ico--${tone}`}><Icon name={icon} size={18} /></span>

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import Icon from "./Icon";
+import TossWidget, { type PayOrder } from "./TossWidget";
 import ProductArt from "./ProductArt";
 import { FOR_LABEL, PRODUCT_CATS, products as SEED, won, type ProductCat, type ProductFor } from "@/lib/products";
 import { shippingFor, FREE_SHIPPING_FROM, type ShopProduct } from "@/lib/shop";
@@ -23,26 +24,13 @@ export function ProductPic({ p, size }: { p: Product; size?: "big" }) {
   return <ProductArt kind={p.art} tone={p.tone} size={size} />;
 }
 
-// 토스페이먼츠 결제창 SDK(v2) 불러오기
-type TossFn = (key: string) => { payment: (o: { customerKey: string }) => { requestPayment: (o: Record<string, unknown>) => Promise<void> } };
-function loadToss(): Promise<TossFn> {
-  const w = window as unknown as { TossPayments?: TossFn };
-  if (w.TossPayments) return Promise.resolve(w.TossPayments);
-  return new Promise((ok, no) => {
-    const sc = document.createElement("script");
-    sc.src = "https://js.tosspayments.com/v2/standard";
-    sc.onload = () => (w.TossPayments ? ok(w.TossPayments) : no(new Error("toss")));
-    sc.onerror = () => no(new Error("toss"));
-    document.head.appendChild(sc);
-  });
-}
-
 export default function ShopBrowser({ tossClientKey }: { tossClientKey: string }) {
   const sp = useSearchParams();
   const initial = sp.get("cat") as ProductCat | null;
   const { user } = useSession();
   const [products, setProducts] = useState<Product[]>(SEED_LIST);
-  const [step, setStep] = useState<"cart" | "ship">("cart");
+  const [step, setStep] = useState<"cart" | "ship" | "pay">("cart");
+  const [payOrder, setPayOrder] = useState<PayOrder | null>(null);
   const [ship, setShip] = useState({ recipient: "", phone: "", address: "", memo: "" });
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [paying, setPaying] = useState(false);
@@ -88,25 +76,18 @@ export default function ShopBrowser({ tossClientKey }: { tossClientKey: string }
   }
   async function add(p: Product) {
     await setQty(p.id, Math.min(99, qtyOf(p.id) + 1));
-    setToast(`${p.name}을(를) 담았어요`); setTimeout(() => setToast(""), 1600);
+    setToast(`담았어요 · ${p.name}`); setTimeout(() => setToast(""), 1600);
   }
   const fee = shippingFor(total);
-  // 주문서 만들기 → 토스 결제창 열기(시험 모드). 결제가 끝나면 /shop/pay/success 에서 승인한다.
-  async function pay() {
+  // 배송 정보 저장(주문서 만들기) → 토스 결제위젯 표시. 결제가 끝나면 /shop/pay/success 에서 승인한다.
+  async function makeOrder() {
     setPaying(true); setErrs({});
     try {
       const j = await send("/api/orders", "POST", ship) as { order: { code: string; total: number }; orderName: string; customerKey: string };
-      const Toss = await loadToss();
-      await Toss(tossClientKey).payment({ customerKey: j.customerKey }).requestPayment({
-        method: "CARD", amount: { currency: "KRW", value: j.order.total }, orderId: j.order.code, orderName: j.orderName,
-        successUrl: location.origin + "/shop/pay/success", failUrl: location.origin + "/shop/pay/fail",
-        customerEmail: user?.email ?? undefined, customerName: ship.recipient,
-      });
+      setPayOrder({ code: j.order.code, total: j.order.total, orderName: j.orderName, customerKey: j.customerKey });
+      setStep("pay");
     } catch (e) {
-      const er = e as { errors?: Record<string, string>; code?: string; message?: string };
-      if (er.errors) setErrs(er.errors);
-      else if (er.code === "USER_CANCEL" || er.code === "PAY_PROCESS_CANCELED") setErrs({ form: "결제를 취소했어요. 다시 누르면 이어서 결제할 수 있어요." });
-      else setErrs({ form: er.message ? `결제창을 열지 못했어요: ${er.message}` : "결제창을 열지 못했어요. 잠시 뒤 다시 눌러 주세요." });
+      setErrs((e as { errors?: Record<string, string> }).errors ?? { form: "주문을 만들지 못했어요. 잠시 뒤 다시 눌러 주세요." });
     } finally { setPaying(false); }
   }
 
@@ -203,7 +184,8 @@ export default function ShopBrowser({ tossClientKey }: { tossClientKey: string }
       {open && (
         <div className="sheet" role="dialog" aria-modal="true" aria-label="장바구니" onClick={() => setOpen(false)}>
           <div className="sheet__panel" onClick={(e) => e.stopPropagation()}>
-            <div className="sheet__head"><h3>{step === "ship" ? "배송 정보" : "장바구니"}</h3><button type="button" className="icon-btn" onClick={() => setOpen(false)}>닫기</button></div>
+            <div className="sheet__head"><h3>{step === "pay" ? "결제" : step === "ship" ? "배송 정보" : "장바구니"}</h3><button type="button" className="icon-btn" onClick={() => setOpen(false)}>닫기</button></div>
+            {step === "pay" && payOrder ? <TossWidget key={payOrder.code} clientKey={tossClientKey} order={payOrder} email={user?.email} name={ship.recipient} onBack={() => setStep("ship")} /> : <>
             <div className="sheet__body">
               {step === "ship" ? (
                 <div className="ship-form">
@@ -215,7 +197,7 @@ export default function ShopBrowser({ tossClientKey }: { tossClientKey: string }
                     </div>
                   ))}
                   <div className="order__sum"><span>상품 {won(total)} + 배송비 {won(fee)}</span><b>결제 {won(total + fee)}</b></div>
-                  <div className="notice"><span>토스페이먼츠 <b>시험 모드</b>예요. 결제창에서 아무 카드나 골라 진행해도 실제로 돈이 나가지 않아요.</span></div>
+                  <div className="notice"><span>토스페이먼츠 <b>시험 모드</b>예요. 실제로 돈이 나가지 않아요.</span></div>
                   {errs.form && <p className="field-error">{errs.form}</p>}
                 </div>
               ) : done ? <div className="empty"><b>주문이 완료됐어요.</b></div>
@@ -238,11 +220,12 @@ export default function ShopBrowser({ tossClientKey }: { tossClientKey: string }
             </div>
             <div className="sheet__actions">
               {step === "ship"
-                ? <><button type="button" className="btn btn--ghost" onClick={() => setStep("cart")}>뒤로</button><button type="button" className="btn btn--primary" disabled={paying} onClick={pay}>{paying ? "결제창 여는 중…" : `${won(total + fee)} 결제하기`}</button></>
+                ? <><button type="button" className="btn btn--ghost" onClick={() => setStep("cart")}>뒤로</button><button type="button" className="btn btn--primary" disabled={paying} onClick={makeOrder}>{paying ? "주문서 만드는 중…" : "결제 수단 고르기"}</button></>
                 : done || cart.length === 0
                 ? <button type="button" className="btn btn--ghost" onClick={() => setOpen(false)}>닫기</button>
                 : <><div className="cart-total">합계 <b>{won(total)}</b>{fee ? <small className="muted"> + 배송비 {won(fee)}</small> : <small className="muted"> 무료배송</small>}</div><button type="button" className="btn btn--primary" onClick={() => { setErrs({}); setShip((x) => ({ ...x, recipient: x.recipient || user?.name || "" })); setStep("ship"); }}>주문하기</button></>}
             </div>
+            </>}
           </div>
         </div>
       )}

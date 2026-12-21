@@ -1,7 +1,7 @@
 // 토스페이먼츠: 지금은 시험 모드. 계약 후 Vercel 환경 변수 TOSS_CLIENT_KEY/TOSS_SECRET_KEY만 실 키로 바꾸면 된다.
-// 기본값은 토스페이먼츠 문서의 공개 시험 키(결제창 SDK v2, API 개별 연동 키).
-export const TOSS_CLIENT_KEY = process.env.TOSS_CLIENT_KEY || "test_ck_D5GePWvyJnrK0W0k6q8gLzN97Eoq";
-const SECRET = () => process.env.TOSS_SECRET_KEY || "test_sk_zXLkKEypNArWmo50nX3lmeaxYG5R";
+// 기본값은 토스페이먼츠 결제위젯의 공개 시험 키 쌍(gck/gsk). 실 키도 반드시 같은 상점의 결제위젯 연동 키(live_gck_/live_gsk_)를 쓴다.
+export const TOSS_CLIENT_KEY = process.env.TOSS_CLIENT_KEY || "test_gck_docs_Ovk5rk1EwkEbP0W43n07xlzm";
+const SECRET = () => process.env.TOSS_SECRET_KEY || "test_gsk_docs_OaPz8L5KdmQXkzRz3y47BMw6";
 export const tossTestMode = () => !(process.env.TOSS_SECRET_KEY ?? "").startsWith("live_");
 
 async function call(path: string, body: unknown, idem?: string) {
