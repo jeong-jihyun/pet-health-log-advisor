@@ -3,7 +3,9 @@ import { useState } from "react";
 import Link from "next/link";
 import Icon from "./Icon";
 import BookingRow from "./BookingRow";
+import HealthTab, { useHealth } from "./HealthTab";
 import { bookings } from "@/lib/demo";
+import { CONDITION_LABEL } from "@/lib/health";
 
 const TABS = [
   { id: "overview", label: "한눈에" },
@@ -12,7 +14,11 @@ const TABS = [
   { id: "gallery", label: "앨범" },
 ] as const;
 
-export default function PetTabs({ petId }: { petId: string }) {
+export default function PetTabs({ petId, petName }: { petId: string; petName: string }) {
+  const h = useHealth(petId);
+  const last = h.entries?.length ? h.entries[h.entries.length - 1] : null;
+  const lastW = h.entries?.filter((e) => e.weightKg != null).slice(-1)[0];
+  const lastV = h.entries?.filter((e) => e.vaccine).slice(-1)[0];
   const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("overview");
   const mine = bookings.filter((b) => b.petId === petId);
   return (
@@ -28,10 +34,10 @@ export default function PetTabs({ petId }: { petId: string }) {
       {tab === "overview" && (
         <>
           <div className="status-grid">
-            <div className="status tone-sage"><span className="ico ico--sage"><Icon name="heart" size={18} /></span>컨디션 기록</div>
-            <div className="status tone-blue"><span className="ico ico--blue"><Icon name="syringe" size={18} /></span>예방접종</div>
-            <div className="status tone-sand"><span className="ico ico--sand"><Icon name="scale" size={18} /></span>체중 변화</div>
-            <div className="status tone-lav"><span className="ico ico--lav"><Icon name="activity" size={18} /></span>활동</div>
+            <button type="button" className="status tone-sage" onClick={() => setTab("health")}><span className="ico ico--sage"><Icon name="heart" size={18} /></span>컨디션<small>{last?.condition ? CONDITION_LABEL[last.condition] : "기록하기"}</small></button>
+            <button type="button" className="status tone-blue" onClick={() => setTab("health")}><span className="ico ico--blue"><Icon name="syringe" size={18} /></span>예방접종<small>{lastV ? lastV.date.slice(5).replace("-", ".") : "기록하기"}</small></button>
+            <button type="button" className="status tone-sand" onClick={() => setTab("health")}><span className="ico ico--sand"><Icon name="scale" size={18} /></span>체중<small>{lastW ? `${lastW.weightKg}kg` : "기록하기"}</small></button>
+            <button type="button" className="status tone-lav" onClick={() => setTab("routine")}><span className="ico ico--lav"><Icon name="activity" size={18} /></span>활동<small>루틴</small></button>
           </div>
           <div className="section-head">
             <h2>다음 케어 일정</h2>
@@ -41,19 +47,7 @@ export default function PetTabs({ petId }: { petId: string }) {
         </>
       )}
 
-      {tab === "health" && (
-        <>
-          <div className="list">
-            <div className="list-item"><span className="ico ico--sand"><Icon name="scale" size={18} /></span><div className="grow"><b>체중</b><div className="muted">보호자가 잰 몸무게 기록</div></div><div className="right">3단계<small>연결 예정</small></div></div>
-            <div className="list-item"><span className="ico ico--sage"><Icon name="heart" size={18} /></span><div className="grow"><b>컨디션·증상</b><div className="muted">식사·배변·구토 등 관찰 기록</div></div><div className="right">3단계<small>연결 예정</small></div></div>
-            <div className="list-item"><span className="ico ico--blue"><Icon name="syringe" size={18} /></span><div className="grow"><b>예방접종</b><div className="muted">접종일·다음 접종일</div></div><div className="right">3단계<small>연결 예정</small></div></div>
-          </div>
-          <div className="notice notice--warn">
-            <Icon name="alert" size={16} />
-            <span>숨쉬기 힘들어하거나 경련·쓰러짐이 보이면 기록보다 먼저 동물병원에 연락하세요. 이 서비스는 진단·처방을 하지 않습니다.</span>
-          </div>
-        </>
-      )}
+      {tab === "health" && <HealthTab petId={petId} petName={petName} h={h} />}
 
       {tab === "routine" && (
         <div className="list">

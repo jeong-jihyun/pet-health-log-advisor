@@ -42,7 +42,7 @@ export default function PetDetail() {
             {pet.memo && <p className="muted" style={{ margin: "12px 0 0", whiteSpace: "pre-wrap" }}>{pet.memo}</p>}
           </div>
         </section>
-        <div><PetTabs petId={pet.id} /></div>
+        <div><PetTabs petId={pet.id} petName={pet.name} /></div>
       </div>
     </>
   );

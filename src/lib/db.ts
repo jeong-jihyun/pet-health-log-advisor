@@ -61,6 +61,21 @@ async function ensureSchema() {
     updated_at timestamptz NOT NULL DEFAULT now()
   )`;
   await sql`CREATE INDEX IF NOT EXISTS pets_user_idx ON pets(user_id)`;
+  // 3단계: 건강 기록(보호자가 적은 관찰 기록만 저장, 진단 없음)
+  await sql`CREATE TABLE IF NOT EXISTS health_entries (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    pet_id uuid NOT NULL REFERENCES pets(id) ON DELETE CASCADE,
+    user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    date date NOT NULL,
+    weight_kg numeric(6,2),
+    condition text,
+    symptoms text[] NOT NULL DEFAULT '{}',
+    vaccine text NOT NULL DEFAULT '',
+    next_vaccine date,
+    note text NOT NULL DEFAULT '',
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`;
+  await sql`CREATE INDEX IF NOT EXISTS health_pet_date_idx ON health_entries(pet_id, date)`;
 }
 
 export async function db() {
