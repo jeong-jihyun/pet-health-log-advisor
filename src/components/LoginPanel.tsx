@@ -53,7 +53,7 @@ export default function LoginPanel() {
     const r = await fetch("/api/auth/email/send", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) });
     const j = await r.json().catch(() => ({}));
     setBusy(false);
-    if (r.ok) { setStep("code"); setMsg(`${email}로 6자리 번호를 보냈어요. 10분 안에 적어 주세요.`); }
+    if (r.ok) { setStep("code"); setMsg(`${email}로 6자리 번호를 보냈어요. 10분 안에 적어 주세요. 받은편지함에 없으면 스팸함·전체보관함에서 "PAWNOTE"로 찾아 주세요.`); }
     else setMsg(SEND_ERR[j.error] ?? "잠시 뒤 다시 시도해 주세요.");
   }
 

@@ -411,3 +411,8 @@ textarea.input { resize: vertical; font-family: inherit; }
 .cart-total { flex: 1; display: flex; align-items: center; font-size: 14px; gap: 6px; }
 .toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: var(--r-pill); font-size: 13px; z-index: 60; }
 @media (min-width: 840px) { .gallery { grid-template-columns: repeat(4, 1fr); } .toast { bottom: 32px; } }
+
+/* ---------- 6단계: 문서형 화면 ---------- */
+.doc h2 { font-size: 16px; margin: 24px 0 8px; }
+.doc ul { margin: 0; padding-left: 20px; line-height: 1.7; font-size: 14px; color: #47514C; }
+.doc p { font-size: 14px; line-height: 1.7; }

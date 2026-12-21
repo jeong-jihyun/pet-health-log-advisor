@@ -46,7 +46,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     await reload();
   }, [reload]);
 
-  useEffect(() => { void reload(); }, [reload]);
+  // 처음 한 번 로그인 상태를 불러온다(상태 변경은 fetch가 끝난 뒤 일어남)
+  useEffect(() => { const t = setTimeout(() => { void reload(); }, 0); return () => clearTimeout(t); }, [reload]);
 
   const isDemo = !loading && !user;
   return (
