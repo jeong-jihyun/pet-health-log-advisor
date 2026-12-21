@@ -13,9 +13,11 @@ export type PetRecord = {
   photoUrl: string | null;
   memo: string;
   tone: "sage" | "blue" | "lav" | "sand";
+  /** 시험 데이터로 넣은 반려동물 */
+  sample?: boolean;
 };
 
-export type PetInput = Omit<PetRecord, "id">;
+export type PetInput = Omit<PetRecord, "id" | "sample">;
 
 export const TONES = ["sage", "blue", "lav", "sand"] as const;
 export const SEX_LABEL = { male: "남아", female: "여아", unknown: "모름" } as const;
@@ -76,5 +78,6 @@ export function rowToPet(r: Record<string, unknown>): PetRecord {
     photoUrl: (r.photo_url as string) ?? null,
     memo: String(r.memo ?? ""),
     tone: (r.tone as PetRecord["tone"]) ?? "sage",
+    sample: Boolean(r.sample),
   };
 }

@@ -47,6 +47,7 @@ export const pets: Pet[] = [
   { id: "buddy", name: "보리", species: "dog", breed: "골든 리트리버", sex: "male", birth: "2023-04", weightKg: 28, tone: "sand", photo: "/illust/buddy.webp" },
   { id: "lily", name: "나비", species: "cat", breed: "코리안 숏헤어", sex: "female", birth: "2024-02", weightKg: 4.2, tone: "lav", photo: "/illust/lily.webp" },
   { id: "coco", name: "코코", species: "rabbit", breed: "홀랜드 롭", sex: "female", birth: "2025-05", weightKg: 1.8, tone: "sage", photo: "/illust/coco.webp" },
+  { id: "dubu", name: "두부", species: "dog", breed: "말티즈", sex: "male", birth: "2019-09", weightKg: 3.4, tone: "blue" },
 ];
 
 export const bookings: Booking[] = [
@@ -55,33 +56,14 @@ export const bookings: Booking[] = [
   { id: "b3", petId: "lily", kind: "vaccine", place: "우리동네 동물병원", date: "2027-01-15", time: "오전 11:00", status: "requested" },
 ];
 
-export type Product = { id: string; name: string; desc: string; price: number; cat: "food" | "snack" | "care" | "goods" };
-
-export const PRODUCT_CATS: { id: Product["cat"]; label: string }[] = [
-  { id: "food", label: "사료" },
-  { id: "snack", label: "간식" },
-  { id: "care", label: "케어" },
-  { id: "goods", label: "용품" },
-];
-
-export const products: Product[] = [
-  { id: "p1", name: "데일리 케어 사료", desc: "균형 잡힌 매일 식사", price: 29000, cat: "food" },
-  { id: "p2", name: "동결건조 닭가슴살", desc: "훈련 보상용 한입 간식", price: 9800, cat: "snack" },
-  { id: "p3", name: "저자극 샴푸", desc: "목욕 후 촉촉한 털 관리", price: 15000, cat: "care" },
-  { id: "p4", name: "플레이 토이", desc: "실내 놀이 시간에", price: 12000, cat: "goods" },
-  { id: "p5", name: "그레인프리 사료", desc: "곡물 없는 레시피", price: 34000, cat: "food" },
-  { id: "p6", name: "치석 관리 껌", desc: "씹는 재미와 입 냄새 관리", price: 11000, cat: "snack" },
-];
+// 쇼핑 상품은 products.ts로 옮김
+export { PRODUCT_CATS, products, won, type Product } from "./products";
 
 export function petAge(birth: string, today = new Date()) {
   const [y, m] = birth.split("-").map(Number);
   const months = (today.getFullYear() - y) * 12 + (today.getMonth() + 1 - m);
   if (months < 12) return `${Math.max(months, 0)}개월`;
   return `${Math.floor(months / 12)}살`;
-}
-
-export function won(n: number) {
-  return `₩${n.toLocaleString("ko-KR")}`;
 }
 
 export function dday(date: string, today = new Date()) {

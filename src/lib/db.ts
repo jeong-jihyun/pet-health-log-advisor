@@ -117,6 +117,9 @@ async function ensureSchema() {
     qty int NOT NULL DEFAULT 1,
     PRIMARY KEY (user_id, product_id)
   )`;
+  // 시험 데이터 표시(내 정보 > 시험 데이터에서 넣고 지움). 반려동물을 지우면 기록·일정·루틴·사진도 함께 지워진다.
+  await sql`ALTER TABLE pets ADD COLUMN IF NOT EXISTS sample boolean NOT NULL DEFAULT false`;
+  await sql`ALTER TABLE cart_items ADD COLUMN IF NOT EXISTS sample boolean NOT NULL DEFAULT false`;
 }
 
 export async function db() {

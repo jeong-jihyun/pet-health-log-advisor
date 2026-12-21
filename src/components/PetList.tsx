@@ -31,7 +31,7 @@ export default function PetList() {
               <div className="pet-card__photo"><PetPhoto pet={p} shape="wide" /></div>
               <div className="pet-card__info">
                 <div className="grow">
-                  <h3 className="ellipsis">{p.name}</h3>
+                  <h3 className="ellipsis">{p.name}{p.sample && <span className="tag tag--sample">시험</span>}</h3>
                   <div className="muted ellipsis">
                     {SPECIES_LABEL[p.species]}{p.breed ? ` · ${p.breed}` : ""}{p.birth ? <> · <Age birth={p.birth} /></> : null}{p.weightKg != null ? ` · ${p.weightKg}kg` : ""}
                   </div>
