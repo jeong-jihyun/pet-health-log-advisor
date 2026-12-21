@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Icon from "./Icon";
+import { WeightInput } from "./Fields";
 import { CONDITION_LABEL, SYMPTOM_OPTIONS, URGENT, type Condition, type HealthEntry } from "@/lib/health";
 
 const localToday = () => {
@@ -65,8 +66,8 @@ export default function HealthForm({ petId, petName, onClose, onSaved }: {
               {errors.date && <p className="field-error">{errors.date}</p>}
             </div>
             <div className="field">
-              <label className="field-label" htmlFor="h-weight">몸무게(kg)</label>
-              <input id="h-weight" className="input" inputMode="decimal" placeholder="예: 28.3" value={weight} onChange={(e) => setWeight(e.target.value.replace(/[^0-9.]/g, ""))} />
+              <label className="field-label" htmlFor="h-weight">몸무게</label>
+              <WeightInput id="h-weight" kg={weight} onChange={setWeight} />
               {errors.weightKg && <p className="field-error">{errors.weightKg}</p>}
             </div>
           </div>

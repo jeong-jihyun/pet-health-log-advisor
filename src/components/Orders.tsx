@@ -5,6 +5,7 @@ import Icon from "./Icon";
 import { useSession } from "@/lib/session";
 import { NeedLogin } from "./LoginGate";
 import { cancellable, ORDER_STATUS, type Order } from "@/lib/shop";
+import { fullAddress } from "@/lib/format";
 import { won } from "@/lib/products";
 
 export function OrderCard({ o, children }: { o: Order; children?: React.ReactNode }) {
@@ -14,9 +15,9 @@ export function OrderCard({ o, children }: { o: Order; children?: React.ReactNod
         <div><b>{o.code}</b><div className="muted">{o.createdAt.slice(0, 16).replace("T", " ")}{o.userName || o.userEmail ? ` · ${o.userName ?? ""} ${o.userEmail ?? ""}` : ""}</div></div>
         <span className={`badge badge--o-${o.status}`}>{ORDER_STATUS[o.status]}</span>
       </div>
-      <ul className="order__items">{o.items.map((i) => <li key={i.productId}><span>{i.name} × {i.qty}</span><span>{won(i.price * i.qty)}</span></li>)}</ul>
+      <ul className="order__items">{o.items.map((i) => <li key={i.productId}><span>{i.name}{i.spec ? ` (${i.spec})` : ""} × {i.qty}</span><span>{won(i.price * i.qty)}</span></li>)}</ul>
       <div className="order__sum"><span>배송비 {won(o.shippingFee)}</span><b>합계 {won(o.total)}</b></div>
-      <div className="muted order__addr">{o.recipient} · {o.phone}<br />{o.address}{o.memo ? ` (${o.memo})` : ""}</div>
+      <div className="muted order__addr">{o.recipient} · {o.phone}<br />{fullAddress(o)}{o.memo ? ` (${o.memo})` : ""}</div>
       {children}
     </div>
   );

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useQueryParam } from "@/lib/care-client";
 import Link from "next/link";
 import Icon from "./Icon";
+import { weightText } from "@/lib/format";
 import { UpcomingSchedules } from "./Schedules";
 import { GalleryTab, RoutineTab } from "./PetExtras";
 import HealthTab, { useHealth } from "./HealthTab";
@@ -40,7 +41,7 @@ export default function PetTabs({ petId, petName }: { petId: string; petName: st
           <div className="status-grid">
             <button type="button" className="status tone-sage" onClick={() => setTab("health")}><span className="ico ico--sage"><Icon name="heart" size={18} /></span>컨디션<small>{last?.condition ? CONDITION_LABEL[last.condition] : "기록하기"}</small></button>
             <button type="button" className="status tone-blue" onClick={() => setTab("health")}><span className="ico ico--blue"><Icon name="syringe" size={18} /></span>예방접종<small>{lastV ? lastV.date.slice(5).replace("-", ".") : "기록하기"}</small></button>
-            <button type="button" className="status tone-sand" onClick={() => setTab("health")}><span className="ico ico--sand"><Icon name="scale" size={18} /></span>체중<small>{lastW ? `${lastW.weightKg}kg` : "기록하기"}</small></button>
+            <button type="button" className="status tone-sand" onClick={() => setTab("health")}><span className="ico ico--sand"><Icon name="scale" size={18} /></span>체중<small>{lastW ? weightText(lastW.weightKg!) : "기록하기"}</small></button>
             <button type="button" className="status tone-lav" onClick={() => setTab("routine")}><span className="ico ico--lav"><Icon name="activity" size={18} /></span>활동<small>루틴</small></button>
           </div>
           <div className="section-head">

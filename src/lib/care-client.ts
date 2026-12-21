@@ -6,7 +6,7 @@ import { demoRoutines, demoSchedules, localToday, type CartItem, type Photo, typ
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const r = await fetch(url, { cache: "no-store", ...init, headers: init?.body && !(init.body instanceof FormData) ? { "Content-Type": "application/json" } : undefined });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error(j.error ?? "fail"), { errors: j.errors, status: r.status });
+  if (!r.ok) throw Object.assign(new Error(j.message ?? j.error ?? "fail"), { code: j.error, errors: j.errors, status: r.status });
   return j as T;
 }
 export const send = (url: string, method: string, body?: unknown) => api<Record<string, unknown>>(url, { method, body: body === undefined ? undefined : JSON.stringify(body) });

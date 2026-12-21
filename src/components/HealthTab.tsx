@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Icon from "./Icon";
+import { weightText } from "@/lib/format";
 import HealthForm from "./HealthForm";
 import { useSession } from "@/lib/session";
 import { advise, CONDITION_LABEL, demoEntries, DISCLAIMER, type HealthEntry } from "@/lib/health";
@@ -58,7 +59,7 @@ function AdviceCard({ entries }: { entries: HealthEntry[] }) {
       ))}
       {a.weight?.flag && (
         <div className="advice__row"><Icon name="scale" size={18} />
-          <div><b>몸무게가 {a.weight.from}kg → {a.weight.to}kg ({a.weight.changePct > 0 ? "+" : ""}{a.weight.changePct}%)로 변했어요.</b> 수의사와 상담해 보세요.</div>
+          <div><b>몸무게가 {weightText(a.weight.from)} → {weightText(a.weight.to)} ({a.weight.changePct > 0 ? "+" : ""}{a.weight.changePct}%)로 변했어요.</b> 수의사와 상담해 보세요.</div>
         </div>
       )}
       {calm && <div className="advice__row"><Icon name="shield" size={18} /><div><b>기록상 눈에 띄는 위험 신호는 없어요.</b> 계속 기록해 주세요.</div></div>}
@@ -80,8 +81,8 @@ function WeightChart({ entries }: { entries: HealthEntry[] }) {
   const xy = pts.map((p, i) => [pad + (i * (W - pad * 2)) / (pts.length - 1), H - pad - ((p.weightKg! - lo) / span) * (H - pad * 2)]);
   return (
     <div className="card chart">
-      <div className="chart__head"><b>체중 변화</b><span className="muted">최근 {pts.length}회 · {min}~{max}kg</span></div>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`몸무게 ${ws.join(", ")}kg`}>
+      <div className="chart__head"><b>체중 변화</b><span className="muted">최근 {pts.length}회 · {weightText(min)}~{weightText(max)}</span></div>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`몸무게 ${ws.map(weightText).join(", ")}`}>
         <polyline points={xy.map((p) => p.join(",")).join(" ")} fill="none" stroke="var(--caramel)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
         {xy.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="3.5" fill="var(--paper)" stroke="var(--caramel)" strokeWidth="2" />)}
       </svg>
@@ -92,7 +93,7 @@ function WeightChart({ entries }: { entries: HealthEntry[] }) {
 
 function EntryRow({ e, onDelete }: { e: HealthEntry; onDelete?: () => void }) {
   const bits = [
-    e.weightKg != null ? `${e.weightKg}kg` : "",
+    e.weightKg != null ? weightText(e.weightKg) : "",
     e.condition ? `컨디션 ${CONDITION_LABEL[e.condition]}` : "",
     e.vaccine ? `예방접종 ${e.vaccine}` : "",
   ].filter(Boolean);

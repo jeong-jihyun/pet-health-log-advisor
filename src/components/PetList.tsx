@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useQueryParam } from "@/lib/care-client";
 import Icon from "./Icon";
+import { weightText } from "@/lib/format";
 import PetPhoto from "./PetPhoto";
 import { Age } from "./Relative";
 import { DemoBanner } from "./LoginGate";
@@ -36,7 +37,7 @@ export default function PetList() {
                 <div className="grow">
                   <h3 className="ellipsis">{p.name}{p.sample && <span className="tag tag--sample">시험</span>}</h3>
                   <div className="muted ellipsis">
-                    {SPECIES_LABEL[p.species]}{p.breed ? ` · ${p.breed}` : ""}{p.birth ? <> · <Age birth={p.birth} /></> : null}{p.weightKg != null ? ` · ${p.weightKg}kg` : ""}
+                    {SPECIES_LABEL[p.species]}{p.breed ? ` · ${p.breed}` : ""}{p.birth ? <> · <Age birth={p.birth} /></> : null}{p.weightKg != null ? ` · ${weightText(p.weightKg)}` : ""}
                   </div>
                 </div>
                 <Icon name="chevron" size={18} className="chev" />

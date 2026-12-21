@@ -3,10 +3,10 @@ import type { ArtKind, Product, ProductCat, ProductFor, Tone } from "./products"
 
 export type ShopProduct = Product & { imageUrl: string | null; stock: number; active: boolean };
 export type OrderStatus = "pending" | "paid" | "preparing" | "shipping" | "delivered" | "cancelled";
-export type OrderItem = { productId: string; name: string; price: number; qty: number };
+export type OrderItem = { productId: string; name: string; spec?: string; price: number; qty: number };
 export type Order = {
   id: string; code: string; status: OrderStatus; items: OrderItem[]; subtotal: number; shippingFee: number; total: number;
-  recipient: string; phone: string; address: string; memo: string; paymentMethod: string | null; createdAt: string; paidAt: string | null;
+  recipient: string; phone: string; postcode: string; address: string; memo: string; paymentMethod: string | null; createdAt: string; paidAt: string | null;
   userName?: string | null; userEmail?: string | null;
 };
 
@@ -29,10 +29,12 @@ const iso = (v: unknown) => (v instanceof Date ? v.toISOString() : v ? String(v)
 export const rowToOrder = (r: Record<string, unknown>): Order => ({
   id: String(r.id), code: String(r.code), status: r.status as OrderStatus, items: r.items as OrderItem[],
   subtotal: Number(r.subtotal), shippingFee: Number(r.shipping_fee), total: Number(r.total),
-  recipient: String(r.recipient), phone: String(r.phone), address: String(r.address), memo: String(r.memo ?? ""),
+  recipient: String(r.recipient), phone: String(r.phone), postcode: String(r.postcode ?? ""), address: String(r.address), memo: String(r.memo ?? ""),
   paymentMethod: (r.payment_method as string) ?? null, createdAt: iso(r.created_at) ?? "", paidAt: iso(r.paid_at),
   userName: (r.user_name as string) ?? null, userEmail: (r.user_email as string) ?? null,
 });
+
+export const orderNameOf = (items: OrderItem[]) => (items.length > 1 ? `${items[0].name} 외 ${items.length - 1}건` : items[0].name);
 
 const CATS = ["food", "snack", "care", "goods", "toy"];
 const FORS = ["dog", "cat", "rabbit", "all"];

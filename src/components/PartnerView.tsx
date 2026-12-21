@@ -4,6 +4,7 @@ import Link from "next/link";
 import Icon from "./Icon";
 import { NeedLogin } from "./LoginGate";
 import { useSession } from "@/lib/session";
+import { fullAddress } from "@/lib/format";
 import { send } from "@/lib/care-client";
 import { KIND_LABEL, SCHEDULE_STATUS, timeLabel, type ScheduleKind, type ScheduleStatus } from "@/lib/care";
 import { BUSINESS_KIND, type Business } from "@/lib/business";
@@ -35,7 +36,7 @@ export default function PartnerView() {
   const lists = { new: bk.filter((b) => b.status === "requested"), planned: bk.filter((b) => b.status === "planned"), past: bk.filter((b) => b.status === "done" || b.status === "cancelled") };
   return (
     <div className="narrow">
-      {data?.businesses.map((b) => <div key={b.id} className="card biz-card"><b>{b.name}</b><div className="muted">{BUSINESS_KIND[b.kind]} · {b.phone} · {b.hours}</div></div>)}
+      {data?.businesses.map((b) => <div key={b.id} className="card biz-card"><b>{b.name}</b><div className="muted">{BUSINESS_KIND[b.kind]} · {b.phone} · {b.hours}<br />{fullAddress(b)}</div></div>)}
       <div className="chips">
         {([["new", "새 신청"], ["planned", "확정됨"], ["past", "지난·취소"]] as const).map(([k, l]) => (
           <button key={k} type="button" className={`chip${tab === k ? " is-active" : ""}`} onClick={() => setTab(k)}>{l} {lists[k].length}</button>

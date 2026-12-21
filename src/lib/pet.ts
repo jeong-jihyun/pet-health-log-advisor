@@ -49,7 +49,7 @@ export function validatePet(raw: Record<string, unknown>): { ok: true; value: Pe
   if (w) {
     const n = Number(w);
     if (!Number.isFinite(n) || n <= 0 || n > 120) errors.weightKg = "몸무게는 0보다 크고 120kg 이하로 적어 주세요.";
-    else weightKg = Math.round(n * 100) / 100;
+    else weightKg = Math.round(n * 1000) / 1000;
   }
 
   const photoUrl = raw.photoUrl ? String(raw.photoUrl) : null;

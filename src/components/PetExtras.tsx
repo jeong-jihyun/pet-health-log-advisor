@@ -1,7 +1,8 @@
 "use client";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import Icon from "./Icon";
+import { ImagePick } from "./Fields";
 import { send, uploadImage, usePhotos, useRoutines, useToday } from "@/lib/care-client";
 import { REPEAT_LABEL, ROUTINE_KIND, timeLabel, type Photo, type Routine, type RoutineKind } from "@/lib/care";
 
@@ -77,12 +78,10 @@ export function GalleryTab({ petId, petName }: { petId: string; petName: string 
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [view, setView] = useState<Photo | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
 
-  async function onFiles(files: FileList | null) {
-    if (!files?.length) return;
+  async function onFiles(files: File[]) {
     setBusy(true); setMsg("");
-    for (const file of [...files].slice(0, 10)) {
+    for (const file of files.slice(0, 10)) {
       try {
         const url = await uploadImage(file);
         const j = await send(`/api/pets/${petId}/photos`, "POST", { url });
@@ -90,7 +89,6 @@ export function GalleryTab({ petId, petName }: { petId: string; petName: string 
       } catch { setMsg("일부 사진을 올리지 못했어요. 사진 파일(jpg·png·webp)인지 확인해 주세요."); }
     }
     setBusy(false);
-    if (fileRef.current) fileRef.current.value = "";
   }
   async function remove(p: Photo) {
     setView(null);
@@ -109,9 +107,8 @@ export function GalleryTab({ petId, petName }: { petId: string; petName: string 
     <>
       <div className="section-head" style={{ marginTop: 18 }}>
         <h2>앨범</h2>
-        <button type="button" className="btn btn--primary btn--sm" disabled={busy} onClick={() => fileRef.current?.click()}><Icon name="plus" size={16} /> {busy ? "올리는 중…" : "사진 올리기"}</button>
-        <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => onFiles(e.target.files)} />
       </div>
+      <ImagePick multiple busy={busy} onFiles={(fs) => void onFiles(fs)} />
       {msg && <div className="notice notice--warn"><Icon name="alert" size={16} /><span>{msg}</span></div>}
       {items == null ? <div className="empty">불러오는 중…</div> : items.length === 0
         ? <div className="card empty">소중한 순간을 사진으로 남겨 보세요. 한 번에 10장까지 올릴 수 있어요.</div>

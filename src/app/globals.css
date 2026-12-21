@@ -321,7 +321,7 @@ button { cursor: pointer; }
 .field-label em { font-style: normal; color: var(--coral); font-size: 12px; margin-left: 4px; font-weight: 700; }
 .field-error { color: var(--coral); font-size: 13px; margin: 6px 0 0; }
 .field-row { display: grid; gap: 0 12px; grid-template-columns: 1fr; }
-.input { width: 100%; padding: 13px 14px; border: 1px solid var(--line); background: var(--paper); border-radius: var(--r-sm); font-size: 15px; color: var(--ink); }
+.input { width: 100%; padding: 13px 14px; border: 1px solid var(--line); background: var(--paper); border-radius: var(--r-sm); font-size: 16px; color: var(--ink); }
 .input:focus { outline: none; border-color: var(--caramel); }
 .input--code { font-size: 24px; letter-spacing: 8px; text-align: center; font-weight: 800; }
 .input--sm { padding: 8px 10px; font-size: 14px; }
@@ -496,3 +496,21 @@ button.menu__row { width: 100%; text-align: left; font: inherit; color: inherit;
 .sheet__actions--wrap .btn { flex: 1 1 30%; }
 
 .chips + .card, .chips + .order, .chips + .notice { margin-top: 12px; }
+
+/* ===== 입력 도우미: 단위·주소 검색·사진 붙여넣기·결제 페이지 ===== */
+.input--num { text-align: right; font-variant-numeric: tabular-nums; }
+.input-unit { display: flex; align-items: center; gap: 8px; }
+.input-unit .input { flex: 1; min-width: 0; }
+.unit-pick { flex: none; display: flex; border: 1px solid var(--line); border-radius: var(--r-sm); overflow: hidden; }
+.unit-pick button { min-width: 40px; min-height: 44px; border: 0; background: var(--paper); color: var(--muted); font: inherit; font-weight: 700; cursor: pointer; }
+.unit-pick button.is-active { background: var(--rose); color: var(--caramel-ink); }
+.spec-row { display: grid; grid-template-columns: 1fr 120px; gap: 8px; }
+.zip-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.zip-row + .input, .zip-row + .input + .input { margin-top: 8px; }
+.sheet--top { z-index: 60; }
+.postcode-box { height: min(70dvh, 520px); overflow: hidden; }
+.image-pick__row { display: flex; flex-wrap: wrap; gap: 8px; }
+.pay__widget { background: var(--paper); border-radius: var(--r-lg); margin-bottom: 12px; }
+.pay__actions { display: flex; gap: 8px; margin: 14px 0; }
+.pay__actions .btn { flex: 1; }
+.pay__retry { border: 0; background: none; font: inherit; font-weight: 700; cursor: pointer; }

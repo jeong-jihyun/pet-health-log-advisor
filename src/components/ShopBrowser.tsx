@@ -1,9 +1,9 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Icon from "./Icon";
-import TossWidget, { type PayOrder } from "./TossWidget";
+import { AddressField, PhoneInput } from "./Fields";
 import ProductArt from "./ProductArt";
 import { FOR_LABEL, PRODUCT_CATS, products as SEED, won, type ProductCat, type ProductFor } from "@/lib/products";
 import { shippingFor, FREE_SHIPPING_FROM, type ShopProduct } from "@/lib/shop";
@@ -24,14 +24,14 @@ export function ProductPic({ p, size }: { p: Product; size?: "big" }) {
   return <ProductArt kind={p.art} tone={p.tone} size={size} />;
 }
 
-export default function ShopBrowser({ tossClientKey }: { tossClientKey: string }) {
+export default function ShopBrowser() {
+  const router = useRouter();
   const sp = useSearchParams();
   const initial = sp.get("cat") as ProductCat | null;
   const { user } = useSession();
   const [products, setProducts] = useState<Product[]>(SEED_LIST);
-  const [step, setStep] = useState<"cart" | "ship" | "pay">("cart");
-  const [payOrder, setPayOrder] = useState<PayOrder | null>(null);
-  const [ship, setShip] = useState({ recipient: "", phone: "", address: "", memo: "" });
+  const [step, setStep] = useState<"cart" | "ship">("cart");
+  const [ship, setShip] = useState({ recipient: "", phone: "", postcode: "", address: "", addressDetail: "", memo: "" });
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [paying, setPaying] = useState(false);
   useEffect(() => {
@@ -79,13 +79,12 @@ export default function ShopBrowser({ tossClientKey }: { tossClientKey: string }
     setToast(`담았어요 · ${p.name}`); setTimeout(() => setToast(""), 1600);
   }
   const fee = shippingFor(total);
-  // 배송 정보 저장(주문서 만들기) → 토스 결제위젯 표시. 결제가 끝나면 /shop/pay/success 에서 승인한다.
+  // 배송 정보 저장(주문서 만들기) → 결제 페이지(/shop/pay). 결제가 끝나면 /shop/pay/success 에서 승인한다.
   async function makeOrder() {
     setPaying(true); setErrs({});
     try {
-      const j = await send("/api/orders", "POST", ship) as { order: { code: string; total: number }; orderName: string; customerKey: string };
-      setPayOrder({ code: j.order.code, total: j.order.total, orderName: j.orderName, customerKey: j.customerKey });
-      setStep("pay");
+      const j = await send("/api/orders", "POST", ship) as { order: { code: string } };
+      router.push(`/shop/pay?order=${encodeURIComponent(j.order.code)}`);
     } catch (e) {
       setErrs((e as { errors?: Record<string, string> }).errors ?? { form: "주문을 만들지 못했어요. 잠시 뒤 다시 눌러 주세요." });
     } finally { setPaying(false); }
@@ -133,7 +132,7 @@ export default function ShopBrowser({ tossClientKey }: { tossClientKey: string }
                   {(p.pick || p.isNew) && p.stock > 0 && <span className={`product-flag${p.isNew ? " product-flag--new" : ""}`}>{p.isNew ? "새 상품" : "추천"}</span>}
                 </div>
                 <b className="ellipsis">{p.name}</b>
-                <small className="ellipsis">{p.desc}</small>
+                <small className="ellipsis">{p.spec ? `${p.spec} · ` : ""}{p.desc}</small>
                 <div className="price">{won(p.price)}</div>
               </button>
               {isDemo
@@ -184,18 +183,26 @@ export default function ShopBrowser({ tossClientKey }: { tossClientKey: string }
       {open && (
         <div className="sheet" role="dialog" aria-modal="true" aria-label="장바구니" onClick={() => setOpen(false)}>
           <div className="sheet__panel" onClick={(e) => e.stopPropagation()}>
-            <div className="sheet__head"><h3>{step === "pay" ? "결제" : step === "ship" ? "배송 정보" : "장바구니"}</h3><button type="button" className="icon-btn" onClick={() => setOpen(false)}>닫기</button></div>
-            {step === "pay" && payOrder ? <TossWidget key={payOrder.code} clientKey={tossClientKey} order={payOrder} email={user?.email} name={ship.recipient} onBack={() => setStep("ship")} /> : <>
+            <div className="sheet__head"><h3>{step === "ship" ? "배송 정보" : "장바구니"}</h3><button type="button" className="icon-btn" onClick={() => setOpen(false)}>닫기</button></div>
             <div className="sheet__body">
               {step === "ship" ? (
                 <div className="ship-form">
-                  {([["recipient", "받는 분", "이름"], ["phone", "연락처", "010-0000-0000"], ["address", "주소", "도로명 주소와 상세 주소"], ["memo", "배송 메모", "예: 문 앞에 두어 주세요"]] as const).map(([k, label, ph]) => (
-                    <div key={k} className="field">
-                      <label className="field-label" htmlFor={`ship-${k}`}>{label}</label>
-                      <input id={`ship-${k}`} className="input" placeholder={ph} inputMode={k === "phone" ? "tel" : undefined} value={ship[k]} onChange={(e) => setShip({ ...ship, [k]: e.target.value })} />
-                      {errs[k] && <p className="field-error">{errs[k]}</p>}
-                    </div>
-                  ))}
+                  <div className="field">
+                    <label className="field-label" htmlFor="ship-recipient">받는 분 <em>필수</em></label>
+                    <input id="ship-recipient" className="input" placeholder="이름" value={ship.recipient} onChange={(e) => setShip({ ...ship, recipient: e.target.value })} />
+                    {errs.recipient && <p className="field-error">{errs.recipient}</p>}
+                  </div>
+                  <div className="field">
+                    <label className="field-label" htmlFor="ship-phone">연락처 <em>필수</em></label>
+                    <PhoneInput id="ship-phone" value={ship.phone} onChange={(phone) => setShip({ ...ship, phone })} />
+                    {errs.phone && <p className="field-error">{errs.phone}</p>}
+                  </div>
+                  <AddressField idPrefix="ship" value={ship} onChange={(a) => setShip((x) => ({ ...x, postcode: a.postcode, address: a.address, addressDetail: a.addressDetail }))} errors={errs} />
+                  <div className="field">
+                    <label className="field-label" htmlFor="ship-memo">배송 메모</label>
+                    <input id="ship-memo" className="input" placeholder="예: 문 앞에 두어 주세요" value={ship.memo} onChange={(e) => setShip({ ...ship, memo: e.target.value })} />
+                    {errs.memo && <p className="field-error">{errs.memo}</p>}
+                  </div>
                   <div className="order__sum"><span>상품 {won(total)} + 배송비 {won(fee)}</span><b>결제 {won(total + fee)}</b></div>
                   <div className="notice"><span>토스페이먼츠 <b>시험 모드</b>예요. 실제로 돈이 나가지 않아요.</span></div>
                   {errs.form && <p className="field-error">{errs.form}</p>}
@@ -208,7 +215,7 @@ export default function ShopBrowser({ tossClientKey }: { tossClientKey: string }
                     return (
                       <div key={c.productId} className="list-item">
                         <span className={`cart-thumb tone-${p.tone}`}><ProductPic p={p} /></span>
-                        <div className="grow"><b className="ellipsis">{p.name}</b><div className="muted">{won(p.price)}</div></div>
+                        <div className="grow"><b className="ellipsis">{p.name}</b><div className="muted">{won(p.price)}{p.spec ? ` · ${p.spec}` : ""}</div></div>
                         <div className="qty">
                           <button type="button" aria-label="하나 빼기" onClick={() => setQty(p.id, c.qty - 1)}>−</button>
                           <span>{c.qty}</span>
@@ -225,7 +232,6 @@ export default function ShopBrowser({ tossClientKey }: { tossClientKey: string }
                 ? <button type="button" className="btn btn--ghost" onClick={() => setOpen(false)}>닫기</button>
                 : <><div className="cart-total">합계 <b>{won(total)}</b>{fee ? <small className="muted"> + 배송비 {won(fee)}</small> : <small className="muted"> 무료배송</small>}</div><button type="button" className="btn btn--primary" onClick={() => { setErrs({}); setShip((x) => ({ ...x, recipient: x.recipient || user?.name || "" })); setStep("ship"); }}>주문하기</button></>}
             </div>
-            </>}
           </div>
         </div>
       )}

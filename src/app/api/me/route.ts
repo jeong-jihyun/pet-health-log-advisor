@@ -42,7 +42,7 @@ export async function DELETE() {
   const photos = await sql`SELECT url FROM pet_photos WHERE user_id = ${me.id} UNION SELECT photo_url AS url FROM pets WHERE user_id = ${me.id} AND photo_url IS NOT NULL`;
   if (process.env.BLOB_READ_WRITE_TOKEN) for (const p of photos) await del(String(p.url)).catch(() => {});
   await sql`DELETE FROM orders WHERE user_id = ${me.id} AND status = 'pending'`;
-  await sql`UPDATE orders SET recipient = '탈퇴 회원', phone = '', address = '', memo = '' WHERE user_id = ${me.id}`;
+  await sql`UPDATE orders SET recipient = '탈퇴 회원', phone = '', postcode = '', address = '', memo = '' WHERE user_id = ${me.id}`;
   const paid = await sql`SELECT count(*)::int AS n FROM orders WHERE user_id = ${me.id}`;
   if (paid[0].n) {
     // 주문 기록이 사용자에 묶여 있어 계정 행은 남기고 개인정보만 지운다

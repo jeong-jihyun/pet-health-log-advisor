@@ -196,6 +196,14 @@ async function ensureSchema() {
   await sql`ALTER TABLE schedules ADD COLUMN IF NOT EXISTS business_id uuid REFERENCES businesses(id) ON DELETE SET NULL`;
   await sql`ALTER TABLE schedules ADD COLUMN IF NOT EXISTS reply text NOT NULL DEFAULT ''`;
 
+  // 우편번호·상세 주소, 작은 동물 몸무게(1g 단위)
+  await sql`ALTER TABLE businesses ADD COLUMN IF NOT EXISTS postcode text NOT NULL DEFAULT ''`;
+  await sql`ALTER TABLE businesses ADD COLUMN IF NOT EXISTS address_detail text NOT NULL DEFAULT ''`;
+  await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS postcode text NOT NULL DEFAULT ''`;
+  const old = await sql`SELECT table_name FROM information_schema.columns WHERE table_schema = current_schema() AND column_name = 'weight_kg' AND numeric_scale < 3`;
+  if (old.some((r) => r.table_name === "pets")) await sql`ALTER TABLE pets ALTER COLUMN weight_kg TYPE numeric(8,3)`;
+  if (old.some((r) => r.table_name === "health_entries")) await sql`ALTER TABLE health_entries ALTER COLUMN weight_kg TYPE numeric(8,3)`;
+
   // 10단계: 알림함 · 웹 푸시
   await sql`CREATE TABLE IF NOT EXISTS notifications (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

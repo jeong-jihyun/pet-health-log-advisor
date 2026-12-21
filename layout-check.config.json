@@ -14,7 +14,8 @@
     "/orders",
     "/notifications",
     "/admin",
-    "/partner"
+    "/partner",
+    "/shop/pay"
   ],
   "sizes": [
     [

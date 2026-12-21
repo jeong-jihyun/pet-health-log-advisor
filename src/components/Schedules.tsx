@@ -85,7 +85,7 @@ function ScheduleForm({ onClose, onSaved, initialKind }: { onClose: () => void; 
             <div className="biz-pick">
               {fit.map((b) => (
                 <button key={b.id} type="button" className={`biz-opt${f.businessId === b.id ? " is-active" : ""}`} onClick={() => set("businessId", b.id)}>
-                  <b>{b.name}</b><small>{BUSINESS_KIND[b.kind]}{b.hours ? ` · ${b.hours}` : ""}</small>
+                  <b>{b.name}</b><small>{BUSINESS_KIND[b.kind]}{b.hours ? ` · ${b.hours}` : ""}{b.phone ? ` · ${b.phone}` : ""}</small>{b.address && <small>{b.address} {b.addressDetail}</small>}
                 </button>
               ))}
               <button type="button" className={`biz-opt${!f.businessId ? " is-active" : ""}`} onClick={() => set("businessId", "")}><b>직접 적기</b><small>등록되지 않은 곳(내 일정으로만 저장)</small></button>

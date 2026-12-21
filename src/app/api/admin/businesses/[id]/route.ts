@@ -13,7 +13,7 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
   const v = validateBusiness(await req.json().catch(() => ({})));
   if (Object.keys(v.errors).length) return json({ error: "invalid", errors: v.errors }, 400);
   const b = v.value;
-  const rows = await r.sql`UPDATE businesses SET name = ${b.name}, kind = ${b.kind}, address = ${b.address}, phone = ${b.phone}, hours = ${b.hours},
+  const rows = await r.sql`UPDATE businesses SET name = ${b.name}, kind = ${b.kind}, postcode = ${b.postcode}, address = ${b.address}, address_detail = ${b.addressDetail}, phone = ${b.phone}, hours = ${b.hours},
     owner_email = ${b.ownerEmail}, active = ${b.active} WHERE id = ${id} RETURNING *`;
   return rows[0] ? json({ business: rowToBusiness(rows[0], true) }) : json({ error: "not_found" }, 404);
 }

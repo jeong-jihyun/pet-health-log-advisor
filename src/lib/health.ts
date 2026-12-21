@@ -53,7 +53,7 @@ export function validateHealth(raw: Record<string, unknown>): { ok: true; value:
   if (raw.weightKg !== null && raw.weightKg !== undefined && raw.weightKg !== "") {
     const w = Number(raw.weightKg);
     if (!Number.isFinite(w) || w <= 0 || w > 200) errors.weightKg = "몸무게는 0보다 크고 200kg 이하로 적어 주세요.";
-    else weightKg = Math.round(w * 100) / 100;
+    else weightKg = Math.round(w * 1000) / 1000;
   }
   const c = raw.condition;
   const condition = c === "good" || c === "ok" || c === "bad" ? c : null;

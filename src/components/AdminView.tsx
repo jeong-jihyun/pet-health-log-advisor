@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import Icon from "./Icon";
 import ProductArt from "./ProductArt";
+import { AddressField, ImagePick, NumberInput, PhoneInput } from "./Fields";
+import { joinSpec, parseSpec, SPEC_UNITS, type SpecUnit } from "@/lib/format";
 import { NeedLogin } from "./LoginGate";
 import { OrderCard, ConfirmButton } from "./Orders";
 import { useSession } from "@/lib/session";
@@ -26,8 +28,8 @@ function useAdminList<T>(url: string, key: string) {
 const errOf = (e: unknown) => (e as { errors?: Record<string, string> }).errors ?? { form: (e as { message?: string }).message ?? "저장하지 못했어요." };
 
 /* ---------- 상품 ---------- */
-type PForm = { id?: string; name: string; desc: string; detail: string; spec: string; price: string; stock: string; cat: string; for: string[]; art: string; tone: string; imageUrl: string | null; active: boolean; pick: boolean; isNew: boolean };
-const emptyP: PForm = { name: "", desc: "", detail: "", spec: "", price: "", stock: "50", cat: "food", for: ["dog"], art: "bag", tone: "sage", imageUrl: null, active: true, pick: false, isNew: true };
+type PForm = { id?: string; name: string; desc: string; detail: string; amount: string; unit: SpecUnit; price: string; stock: string; cat: string; for: string[]; art: string; tone: string; imageUrl: string | null; active: boolean; pick: boolean; isNew: boolean };
+const emptyP: PForm = { name: "", desc: "", detail: "", amount: "", unit: "g", price: "", stock: "50", cat: "food", for: ["dog"], art: "bag", tone: "sage", imageUrl: null, active: true, pick: false, isNew: true };
 
 function ProductsTab() {
   const { items, setItems } = useAdminList<ShopProduct>("/api/admin/products", "products");
@@ -35,13 +37,13 @@ function ProductsTab() {
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [q, setQ] = useState("");
-  const edit = (p: ShopProduct) => setF({ id: p.id, name: p.name, desc: p.desc, detail: p.detail, spec: p.spec, price: String(p.price), stock: String(p.stock), cat: p.cat, for: p.for, art: p.art, tone: p.tone, imageUrl: p.imageUrl, active: p.active, pick: !!p.pick, isNew: !!p.isNew });
+  const edit = (p: ShopProduct) => setF({ id: p.id, name: p.name, desc: p.desc, detail: p.detail, ...parseSpec(p.spec), price: String(p.price), stock: String(p.stock), cat: p.cat, for: p.for, art: p.art, tone: p.tone, imageUrl: p.imageUrl, active: p.active, pick: !!p.pick, isNew: !!p.isNew });
 
   async function save() {
     if (!f) return;
     setBusy(true); setErrs({});
     try {
-      const body = { ...f, price: Number(f.price), stock: Number(f.stock) };
+      const body = { ...f, spec: joinSpec(f.amount, f.unit), price: Number(f.price), stock: Number(f.stock) };
       const j = await send(f.id ? `/api/admin/products/${f.id}` : "/api/admin/products", f.id ? "PATCH" : "POST", body);
       const p = j.product as ShopProduct;
       setItems((xs) => (f.id ? (xs ?? []).map((x) => (x.id === p.id ? p : x)) : [p, ...(xs ?? [])]));
@@ -55,7 +57,7 @@ function ProductsTab() {
   async function photo(file: File | undefined) {
     if (!file || !f) return;
     setBusy(true);
-    try { setF({ ...f, imageUrl: await uploadImage(file) }); } catch { setErrs({ form: "사진을 올리지 못했어요." }); } finally { setBusy(false); }
+    try { const imageUrl = await uploadImage(file); setF((x) => (x ? { ...x, imageUrl } : x)); } catch { setErrs({ form: "사진을 올리지 못했어요." }); } finally { setBusy(false); }
   }
   const list = (items ?? []).filter((p) => !q || p.name.includes(q));
 
@@ -70,7 +72,7 @@ function ProductsTab() {
           {list.map((p) => (
             <button key={p.id} type="button" className={`list-item admin-row${p.active ? "" : " is-faded"}`} onClick={() => { setErrs({}); edit(p); }}>
               <span className={`cart-thumb tone-${p.tone}`}>{p.imageUrl ? <img src={p.imageUrl} alt="" className="product-img" /> : <ProductArt kind={p.art} tone={p.tone} />}</span>
-              <div className="grow"><b className="ellipsis">{p.name}</b><div className="muted">{won(p.price)} · 재고 {p.stock}{p.active ? "" : " · 판매 중지"}</div></div>
+              <div className="grow"><b className="ellipsis">{p.name}</b><div className="muted">{p.spec ? `${p.spec} · ` : ""}{won(p.price)} · 재고 {p.stock.toLocaleString("ko-KR")}{p.active ? "" : " · 판매 중지"}</div></div>
               <Icon name="chevron" size={16} />
             </button>
           ))}
@@ -83,15 +85,26 @@ function ProductsTab() {
             <div className="sheet__body">
               <div className="admin-photo">
                 <span className={`product-hero tone-${f.tone}`}>{f.imageUrl ? <img src={f.imageUrl} alt="" className="product-img" /> : <ProductArt kind={f.art as typeof ARTS[number]} tone={f.tone as typeof TONES[number]} size="big" />}</span>
-                <label className="btn btn--ghost btn--sm">사진 올리기<input type="file" accept="image/*" hidden onChange={(e) => photo(e.target.files?.[0])} /></label>
+                <ImagePick busy={busy} label={f.imageUrl ? "사진 바꾸기" : "사진 올리기"} onFiles={(fs) => void photo(fs[0])}>
                 {f.imageUrl && <button type="button" className="btn btn--ghost btn--sm" onClick={() => setF({ ...f, imageUrl: null })}>사진 빼기(그림 사용)</button>}
+                </ImagePick>
               </div>
-              {([["name", "상품 이름"], ["desc", "한 줄 설명"], ["spec", "용량·구성"]] as const).map(([k, l]) => (
+              {([["name", "상품 이름"], ["desc", "한 줄 설명"]] as const).map(([k, l]) => (
                 <div key={k} className="field"><label className="field-label">{l}</label><input className="input" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />{errs[k] && <p className="field-error">{errs[k]}</p>}</div>
               ))}
+              <div className="field"><label className="field-label" htmlFor="p-amount">용량·무게</label>
+                <div className="spec-row">
+                  <input id="p-amount" className={`input${f.unit === "직접 입력" ? "" : " input--num"}`} inputMode={f.unit === "직접 입력" ? "text" : "decimal"} maxLength={30} placeholder={f.unit === "직접 입력" ? "예: 85g × 12개" : "예: 500"} value={f.amount}
+                    onChange={(e) => setF({ ...f, amount: f.unit === "직접 입력" ? e.target.value : e.target.value.replace(/[^\d.]/g, "") })} />
+                  <select className="input" aria-label="단위" value={f.unit} onChange={(e) => { const unit = e.target.value as SpecUnit; setF({ ...f, unit, amount: unit === "직접 입력" ? f.amount : f.amount.match(/^\d+(\.\d+)?/)?.[0] ?? "" }); }}>
+                    {SPEC_UNITS.map((u) => <option key={u}>{u}</option>)}
+                  </select>
+                </div>
+                {f.amount && <p className="muted">화면 표시: {joinSpec(f.amount, f.unit)}</p>}
+              </div>
               <div className="field-row field-row--2">
-                <div className="field"><label className="field-label">가격(원)</label><input className="input" inputMode="numeric" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value.replace(/\D/g, "") })} />{errs.price && <p className="field-error">{errs.price}</p>}</div>
-                <div className="field"><label className="field-label">재고</label><input className="input" inputMode="numeric" value={f.stock} onChange={(e) => setF({ ...f, stock: e.target.value.replace(/\D/g, "") })} />{errs.stock && <p className="field-error">{errs.stock}</p>}</div>
+                <div className="field"><label className="field-label" htmlFor="p-price">가격</label><NumberInput id="p-price" unit="원" max={8} value={f.price} onChange={(price) => setF({ ...f, price })} />{errs.price && <p className="field-error">{errs.price}</p>}</div>
+                <div className="field"><label className="field-label" htmlFor="p-stock">재고</label><NumberInput id="p-stock" unit="개" max={6} value={f.stock} onChange={(stock) => setF({ ...f, stock })} />{errs.stock && <p className="field-error">{errs.stock}</p>}</div>
               </div>
               <div className="field"><span className="field-label">분류</span><div className="seg">{PRODUCT_CATS.map((c) => <button key={c.id} type="button" className={`seg__item${f.cat === c.id ? " is-active" : ""}`} onClick={() => setF({ ...f, cat: c.id })}>{c.label}</button>)}</div></div>
               <div className="field"><span className="field-label">누구를 위한 상품</span><div className="tag-pick">{(["dog", "cat", "rabbit", "all"] as const).map((w) => (
@@ -159,7 +172,7 @@ function OrdersTab() {
 }
 
 /* ---------- 업체 ---------- */
-type BForm = { id?: string; name: string; kind: BusinessKind; address: string; phone: string; hours: string; ownerEmail: string; active: boolean };
+type BForm = { id?: string; name: string; kind: BusinessKind; postcode: string; address: string; addressDetail: string; phone: string; hours: string; ownerEmail: string; active: boolean };
 function BusinessesTab() {
   const { items, setItems } = useAdminList<Business>("/api/admin/businesses", "businesses");
   const [f, setF] = useState<BForm | null>(null);
@@ -177,12 +190,12 @@ function BusinessesTab() {
   return (
     <>
       <div className="admin-bar"><span className="muted grow">업체를 등록하면 담당자 메일로 초대 메일이 가고, 그 메일로 로그인하면 ‘업체 화면’이 열려요.</span>
-        <button type="button" className="btn btn--primary btn--sm" onClick={() => { setErrs({}); setF({ name: "", kind: "vet", address: "", phone: "", hours: "", ownerEmail: "", active: true }); }}><Icon name="plus" size={16} /> 업체 등록</button></div>
+        <button type="button" className="btn btn--primary btn--sm" onClick={() => { setErrs({}); setF({ name: "", kind: "vet", postcode: "", address: "", addressDetail: "", phone: "", hours: "", ownerEmail: "", active: true }); }}><Icon name="plus" size={16} /> 업체 등록</button></div>
       {items == null ? <div className="empty">불러오는 중…</div> : items.length === 0 ? <div className="card empty">등록된 업체가 없어요.</div> : (
         <div className="list">{items.map((b) => (
           <button key={b.id} type="button" className={`list-item admin-row${b.active ? "" : " is-faded"}`} onClick={() => { setErrs({}); setF({ ...b, ownerEmail: b.ownerEmail ?? "" }); }}>
             <span className="ico ico--blue"><Icon name={b.kind === "vet" ? "stetho" : b.kind === "grooming" ? "scissors" : "home"} size={18} /></span>
-            <div className="grow"><b>{b.name}</b><div className="muted">{BUSINESS_KIND[b.kind]} · {b.ownerEmail}{b.active ? "" : " · 중지"}</div></div>
+            <div className="grow"><b>{b.name}</b><div className="muted">{BUSINESS_KIND[b.kind]} · {b.phone ? `${b.phone} · ` : ""}{b.ownerEmail}{b.active ? "" : " · 중지"}</div></div>
             <Icon name="chevron" size={16} />
           </button>
         ))}</div>
@@ -193,9 +206,12 @@ function BusinessesTab() {
             <div className="sheet__head"><h3>{f.id ? "업체 수정" : "업체 등록"}</h3><button type="button" className="icon-btn" onClick={() => setF(null)}>닫기</button></div>
             <div className="sheet__body">
               <div className="field"><span className="field-label">종류</span><div className="seg">{(Object.keys(BUSINESS_KIND) as BusinessKind[]).map((k) => <button key={k} type="button" className={`seg__item${f.kind === k ? " is-active" : ""}`} onClick={() => setF({ ...f, kind: k })}>{BUSINESS_KIND[k]}</button>)}</div></div>
-              {([["name", "업체 이름", ""], ["ownerEmail", "담당자 메일(이 메일로 로그인)", "owner@example.com"], ["phone", "전화", ""], ["address", "주소", ""], ["hours", "영업시간", "예: 평일 10:00~19:00, 일요일 휴무"]] as const).map(([k, l, ph]) => (
+              {([["name", "업체 이름", ""], ["ownerEmail", "담당자 메일(이 메일로 로그인)", "owner@example.com"]] as const).map(([k, l, ph]) => (
                 <div key={k} className="field"><label className="field-label">{l}</label><input className="input" placeholder={ph} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />{errs[k] && <p className="field-error">{errs[k]}</p>}</div>
               ))}
+              <div className="field"><label className="field-label" htmlFor="b-phone">전화 <em>필수</em></label><PhoneInput id="b-phone" value={f.phone} onChange={(phone) => setF({ ...f, phone })} />{errs.phone && <p className="field-error">{errs.phone}</p>}</div>
+              <AddressField idPrefix="b" value={f} onChange={(x) => setF((y) => (y ? { ...y, postcode: x.postcode, address: x.address, addressDetail: x.addressDetail } : y))} errors={errs} />
+              <div className="field"><label className="field-label" htmlFor="b-hours">영업시간</label><input id="b-hours" className="input" placeholder="예: 평일 10:00~19:00, 일요일 휴무" value={f.hours} onChange={(e) => setF({ ...f, hours: e.target.value })} /></div>
               <button type="button" className={`chip${f.active ? " is-active" : ""}`} onClick={() => setF({ ...f, active: !f.active })}>{f.active ? "✓ 예약 받는 중" : "예약 중지"}</button>
               {errs.form && <p className="field-error">{errs.form}</p>}
             </div>

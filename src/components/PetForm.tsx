@@ -1,7 +1,8 @@
 "use client";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Icon from "./Icon";
+import { ImagePick, WeightInput } from "./Fields";
 import PetPhoto from "./PetPhoto";
 import { useSession } from "@/lib/session";
 import { TONES, type PetRecord } from "@/lib/pet";
@@ -33,7 +34,6 @@ export default function PetForm({ pet }: { pet?: PetRecord }) {
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((p) => ({ ...p, [k]: v }));
   const thisMonth = new Date().toISOString().slice(0, 7);
 
@@ -53,7 +53,6 @@ export default function PetForm({ pet }: { pet?: PetRecord }) {
       setMsg((e as Error).message === "not_ready" ? "사진 저장소를 연결하는 중이에요. 사진 없이 먼저 저장할 수 있어요." : "사진을 올리지 못했어요. 다른 사진으로 시도해 주세요.");
     } finally {
       setUploading(false);
-      if (fileRef.current) fileRef.current.value = "";
     }
   }
 
@@ -86,13 +85,9 @@ export default function PetForm({ pet }: { pet?: PetRecord }) {
       <div className="pet-form__photo">
         <div className="pet-form__preview"><PetPhoto pet={{ name: f.name || "반려동물", tone: f.tone, photoUrl: f.photoUrl }} /></div>
         <div className="grow">
-          <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => void onFile(e.target.files?.[0])} />
-          <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-            <button type="button" className="btn btn--ghost btn--sm" onClick={() => fileRef.current?.click()} disabled={uploading}>
-              <Icon name="image" size={16} /> {uploading ? "올리는 중…" : f.photoUrl ? "사진 바꾸기" : "사진 올리기"}
-            </button>
+          <ImagePick busy={uploading} label={f.photoUrl ? "사진 바꾸기" : "사진 올리기"} onFiles={(fs) => void onFile(fs[0])}>
             {f.photoUrl && <button type="button" className="btn btn--ghost btn--sm" onClick={() => set("photoUrl", null)}>사진 빼기</button>}
-          </div>
+          </ImagePick>
           <p className="muted" style={{ margin: "6px 0 0" }}>사진이 없으면 아래 색으로 보여요.</p>
           <div className="tone-pick" role="radiogroup" aria-label="바탕색">
             {TONES.map((t) => (
@@ -144,8 +139,8 @@ export default function PetForm({ pet }: { pet?: PetRecord }) {
           {err("birth")}
         </div>
         <div className="field">
-          <label className="field-label" htmlFor="pf-weight">지금 몸무게 (kg)</label>
-          <input id="pf-weight" className="input" inputMode="decimal" value={f.weightKg} onChange={(e) => set("weightKg", e.target.value.replace(/[^\d.]/g, ""))} placeholder="예: 4.2" />
+          <label className="field-label" htmlFor="pf-weight">지금 몸무게</label>
+          <WeightInput id="pf-weight" kg={f.weightKg} onChange={(v) => set("weightKg", v)} />
           {err("weightKg")}
         </div>
       </div>

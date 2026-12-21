@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import Icon from "./Icon";
+import { weightText } from "@/lib/format";
 import PetPhoto from "./PetPhoto";
 import PetTabs from "./PetTabs";
 import { Age } from "./Relative";
@@ -37,7 +38,7 @@ export default function PetDetail() {
             <div className="stats">
               <span className="stat">{SEX_LABEL[pet.sex]}{pet.neutered ? " · 중성화" : ""}</span>
               {pet.birth && <span className="stat"><Age birth={pet.birth} /></span>}
-              {pet.weightKg != null && <span className="stat">{pet.weightKg}kg</span>}
+              {pet.weightKg != null && <span className="stat">{weightText(pet.weightKg)}</span>}
             </div>
             {pet.memo && <p className="muted" style={{ margin: "12px 0 0", whiteSpace: "pre-wrap" }}>{pet.memo}</p>}
           </div>

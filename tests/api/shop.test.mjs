@@ -74,11 +74,19 @@ describe("주문·결제", () => {
     expect((await C.PUT(req({ productId: prodId, qty: 1 }, "PUT"))).status).toBe(200);
     const O = await import("@/app/api/orders/route");
     expect((await O.POST(req({ recipient: "", phone: "", address: "" }))).status).toBe(400);
-    const r = await j(await O.POST(req({ recipient: "구매자", phone: "010-1234-5678", address: "서울시 어딘가 1", memo: "" })));
+    const r = await j(await O.POST(req({ recipient: "구매자", phone: "01012345678", postcode: "13561", address: "경기 성남시 분당구 정자일로 1", addressDetail: "101호", memo: "" })));
     expect(r.status).toBe(201);
     order = r.body.order;
     expect(order.subtotal).toBe(20000); expect(order.shippingFee).toBe(3000); expect(order.total).toBe(23000);
     expect(order.status).toBe("pending");
+    expect(order.phone).toBe("010-1234-5678"); expect(order.postcode).toBe("13561"); expect(order.address).toContain("101호");
+    expect((await O.POST(req({ recipient: "구매자", phone: "010-12", postcode: "13561", address: "경기 성남시 분당구" }))).status).toBe(400);
+    expect((await O.POST(req({ recipient: "구매자", phone: "01012345678", address: "경기 성남시 분당구" }))).status).toBe(400); // 우편번호 없음
+    const W = await import("@/app/api/orders/pending/route");
+    const get = (c) => W.GET(new Request(`http://t/x?code=${c}`));
+    const pend = await j(await get(order.code));
+    expect(pend.body.order.total).toBe(23000); expect(pend.body.order.items[0].spec).toBe("1kg");
+    as(admin); expect((await get(order.code)).status).toBe(404); as(buyer); // 남의 주문은 못 봄
     expect(order.code).toMatch(/^[A-Za-z0-9_=-]{6,64}$/);
     expect((await j(await O.GET())).body.orders.length).toBe(0); // 결제 전 주문은 목록에 안 보임
   });
@@ -114,7 +122,7 @@ describe("주문·결제", () => {
     const C = await import("@/app/api/cart/route");
     await C.PUT(req({ productId: prodId, qty: 1 }, "PUT"));
     const O = await import("@/app/api/orders/route");
-    const o2 = (await j(await O.POST(req({ recipient: "구매자", phone: "010-1234-5678", address: "서울시 어딘가 1" })))).body.order;
+    const o2 = (await j(await O.POST(req({ recipient: "구매자", phone: "01012345678", postcode: "13561", address: "경기 성남시 분당구 정자일로 1", addressDetail: "101호" })))).body.order;
     const F = await import("@/app/api/orders/confirm/route");
     await F.POST(req({ paymentKey: "pk_2", orderId: o2.code, amount: o2.total }));
     expect((await sql`SELECT stock FROM products WHERE id = ${prodId}`)[0].stock).toBe(0);
@@ -130,8 +138,9 @@ describe("업체 예약", () => {
   it("운영자가 업체 등록 → 보호자 신청 → 업체 확정·시간 제안 → 보호자 알림", async () => {
     as(admin);
     const B = await import("@/app/api/admin/businesses/route");
-    const b = (await j(await B.POST(req({ name: "시험동물병원", kind: "vet", address: "성남", phone: "031-000-0000", hours: "10~19", ownerEmail: "vet@example.com", active: true })))).body.business;
-    expect(b.id).toBeTruthy();
+    const b = (await j(await B.POST(req({ name: "시험동물병원", kind: "vet", postcode: "13561", address: "경기 성남시 분당구 정자일로 1", addressDetail: "2층", phone: "0311234567", hours: "10~19", ownerEmail: "vet@example.com", active: true })))).body.business;
+    expect(b.id).toBeTruthy(); expect(b.phone).toBe("031-123-4567"); expect(b.addressDetail).toBe("2층");
+    expect((await B.POST(req({ name: "주소없음", kind: "vet", phone: "0311234567", ownerEmail: "x@example.com" }))).status).toBe(400);
     expect((globalThis.__MAILS ?? []).some((m) => m.to === "vet@example.com")).toBe(true);
     as(buyer);
     const S = await import("@/app/api/schedules/route");
@@ -171,5 +180,18 @@ describe("내 정보", () => {
     expect(ex.pets.length).toBe(1); expect(ex.orders.length).toBe(2);
     expect((await M.DELETE()).status).toBe(200);
     expect((await sql`SELECT count(*)::int n FROM pets WHERE user_id = ${buyer.id}`)[0].n).toBe(0);
+  });
+});
+
+describe("입력 형식", () => {
+  it("전화번호 '-' · 금액 ',' · 무게 g/kg", async () => {
+    const F = await import("@/lib/format");
+    const cases = { "01012345678": "010-1234-5678", "0101234": "010-123-4", "021234567": "02-123-4567", "0212345678": "02-1234-5678", "0311234567": "031-123-4567", "15881234": "1588-1234", "050712345678": "0507-1234-5678" };
+    for (const [a, b] of Object.entries(cases)) expect(F.formatPhone(a)).toBe(b);
+    expect(F.validPhone("010-1234-567")).toBe(true); expect(F.validPhone("010-12")).toBe(false);
+    expect([F.comma("100"), F.comma("1000"), F.comma("1234567"), F.comma("0012")]).toEqual(["100", "1,000", "1,234,567", "12"]);
+    expect([F.weightText(0.35), F.weightText(4.2), F.weightText(28)]).toEqual(["350g", "4.2kg", "28kg"]);
+    expect(F.parseSpec("1.8kg")).toEqual({ amount: "1.8", unit: "kg" }); expect(F.joinSpec("1500", "g")).toBe("1,500g");
+    expect(F.parseSpec("85g × 12개").unit).toBe("직접 입력");
   });
 });
