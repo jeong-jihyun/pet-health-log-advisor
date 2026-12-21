@@ -6,7 +6,8 @@ import { needUser } from "@/lib/pet-access";
 export async function GET() {
   const r = await needUser();
   if ("error" in r) return r.error;
-  const rows = await r.sql`SELECT product_id, qty FROM cart_items WHERE user_id = ${r.me.id}`;
+  // 보류된 상품은 담아 뒀더라도 보여 주지 않는다(주문에서도 빠짐)
+  const rows = await r.sql`SELECT c.product_id, c.qty FROM cart_items c JOIN products p ON p.id = c.product_id AND p.active WHERE c.user_id = ${r.me.id}`;
   return json({ items: rows.map((x) => ({ productId: String(x.product_id), qty: Number(x.qty) })) });
 }
 

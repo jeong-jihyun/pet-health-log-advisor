@@ -58,6 +58,7 @@ export function validateProduct(raw: Record<string, unknown>) {
     name, desc: s("desc", 40), detail: s("detail", 600), spec: s("spec", 40), price, listPrice: lp || null, stock, cat,
     for: forWho.length ? forWho : ["all"], art: ARTS.includes(String(raw.art)) ? String(raw.art) : "bag",
     tone: TONES.includes(String(raw.tone)) ? String(raw.tone) : "sage", imageUrl,
-    active: raw.active !== false, pick: !!raw.pick, isNew: !!raw.isNew,
+    active: raw.active !== false && !!imageUrl, // 사진이 없으면 판매 보류
+    pick: !!raw.pick, isNew: !!raw.isNew,
   } };
 }

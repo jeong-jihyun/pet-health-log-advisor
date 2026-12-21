@@ -180,8 +180,16 @@ async function ensureSchema() {
   const flags = new Set((await sql`SELECT name FROM seed_flags WHERE name LIKE 'photo_%'`).map((r) => String(r.name)));
   for (const id of PHOTO_IDS) {
     if (flags.has(`photo_${id}`)) continue;
-    await sql`UPDATE products SET image_url = ${photoOf(id)} WHERE id = ${id} AND image_url IS NULL`;
+    // 사진이 없어 보류했던 상품이면 사진과 함께 다시 판매
+    await sql`UPDATE products SET image_url = ${photoOf(id)}, active = active OR EXISTS (SELECT 1 FROM seed_flags WHERE name = 'hold_' || ${id}::text)
+      WHERE id = ${id} AND image_url IS NULL`;
     await sql`INSERT INTO seed_flags (name) VALUES (${`photo_${id}`}) ON CONFLICT DO NOTHING`;
+  }
+
+  // 사진 없는 상품은 판매 보류(한 번만). 어떤 상품을 보류했는지 hold_<id>로 남긴다
+  if (!(await sql`SELECT 1 FROM seed_flags WHERE name = 'hold_no_photo'`).length) {
+    await sql`WITH held AS (UPDATE products SET active = false WHERE image_url IS NULL AND active RETURNING id)
+      INSERT INTO seed_flags (name) SELECT 'hold_' || id FROM held UNION ALL SELECT 'hold_no_photo' ON CONFLICT DO NOTHING`;
   }
 
   // 8단계: 주문(토스페이먼츠 시험 결제)

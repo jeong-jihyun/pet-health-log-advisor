@@ -52,7 +52,7 @@ describe("상품 관리", () => {
   it("등록·수정·공개 목록 반영", async () => {
     as(admin);
     const P = await import("@/app/api/admin/products/route");
-    let r = await j(await P.POST(req({ name: "시험 사료", desc: "한 줄", detail: "", spec: "1kg", price: 12000, stock: 2, cat: "food", for: ["dog"], art: "bag", tone: "sage", active: true })));
+    let r = await j(await P.POST(req({ name: "시험 사료", desc: "한 줄", detail: "", spec: "1kg", price: 12000, stock: 2, cat: "food", for: ["dog"], art: "bag", tone: "sage", active: true, imageUrl: "https://t.public.blob.vercel-storage.com/a.webp" })));
     expect(r.status).toBe(201); prodId = r.body.product.id;
     expect((await P.POST(req({ name: "", price: -1 }))).status).toBe(400);
     const X = await import("@/app/api/admin/products/[id]/route");
@@ -61,12 +61,25 @@ describe("상품 관리", () => {
     const Pub = await import("@/app/api/products/route");
     r = await j(await Pub.GET());
     expect(r.body.products.some((p) => p.id === prodId && p.price === 20000)).toBe(true);
-    expect(r.body.products.length).toBe(81); // 기본 80 + 시험 상품 1
+    expect(r.body.products.length).toBe(30); // 사진 있는 기본 상품 29 + 시험 상품 1
     expect(r.body.products.find((p) => p.id === "p1").listPrice).toBe(34000);
     expect(r.body.products.find((p) => p.id === "p1").imageUrl).toBe("/products/p1.webp");
     expect((await X.PATCH(req({ listPrice: 10000 }, "PATCH"), ctx({ id: prodId }))).status).toBe(400); // 판매가보다 낮은 할인 전 가격
     expect((await j(await X.PATCH(req({ listPrice: 25000 }, "PATCH"), ctx({ id: prodId })))).body.product.listPrice).toBe(25000);
     expect((await j(await X.PATCH(req({ listPrice: null }, "PATCH"), ctx({ id: prodId })))).body.product.listPrice).toBe(null); // 기본 상품도 들어 있음
+  });
+  it("사진 없는 상품은 보류되고, 담아 둔 장바구니에서도 빠진다", async () => {
+    as(admin);
+    const X = await import("@/app/api/admin/products/[id]/route");
+    const Cart = await import("@/app/api/cart/route");
+    expect((await sql`SELECT count(*)::int AS n FROM products WHERE NOT active AND image_url IS NULL`)[0].n).toBe(51);
+    expect((await sql`SELECT count(*)::int AS n FROM seed_flags WHERE name LIKE 'hold_p%'`)[0].n).toBe(51);
+    // 사진 없이 판매를 켜도 보류로 남는다
+    expect((await j(await X.PATCH(req({ active: true }, "PATCH"), ctx({ id: "p5" })))).body.product.active).toBe(false);
+    as(buyer);
+    expect((await Cart.PUT(req({ productId: "p29", qty: 1 }, "PUT"))).status).toBe(400);
+    await sql`INSERT INTO cart_items (user_id, product_id, qty) VALUES (${buyer.id}, 'p29', 1)`;
+    expect((await j(await Cart.GET())).body.items).toEqual([]);
   });
 });
 

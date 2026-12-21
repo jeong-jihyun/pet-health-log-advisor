@@ -15,7 +15,7 @@ type Sort = "pick" | "low" | "high";
 const FOR_FILTERS: (ProductFor | "any")[] = ["any", "dog", "cat", "rabbit"];
 
 type Product = ShopProduct;
-const SEED_LIST: Product[] = SEED.map((p) => ({ ...p, listPrice: SEED_LIST_PRICE[p.id] ?? null, imageUrl: photoOf(p.id), stock: 100, active: true }));
+const SEED_LIST: Product[] = SEED.filter((p) => photoOf(p.id)).map((p) => ({ ...p, listPrice: SEED_LIST_PRICE[p.id] ?? null, imageUrl: photoOf(p.id), stock: 100, active: true }));
 
 /** 상품 그림: 운영자가 올린 사진이 있으면 사진, 없으면 기본 그림 */
 export function ProductPic({ p, size }: { p: Product; size?: "big" }) {

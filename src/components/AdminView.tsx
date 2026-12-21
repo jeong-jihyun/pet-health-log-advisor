@@ -57,7 +57,7 @@ function ProductsTab() {
   async function photo(file: File | undefined) {
     if (!file || !f) return;
     setBusy(true);
-    try { const imageUrl = await uploadImage(file); setF((x) => (x ? { ...x, imageUrl } : x)); } catch { setErrs({ form: "사진을 올리지 못했어요." }); } finally { setBusy(false); }
+    try { const imageUrl = await uploadImage(file); setF((x) => (x ? { ...x, imageUrl, active: x.imageUrl ? x.active : true } : x)); } catch { setErrs({ form: "사진을 올리지 못했어요." }); } finally { setBusy(false); }
   }
   const list = (items ?? []).filter((p) => !q || p.name.includes(q));
 
@@ -72,7 +72,7 @@ function ProductsTab() {
           {list.map((p) => (
             <button key={p.id} type="button" className={`list-item admin-row${p.active ? "" : " is-faded"}`} onClick={() => { setErrs({}); edit(p); }}>
               <span className={`cart-thumb tone-${p.tone}`}>{p.imageUrl ? <img src={p.imageUrl} alt="" className="product-img" /> : <ProductArt kind={p.art} tone={p.tone} />}</span>
-              <div className="grow"><b className="ellipsis">{p.name}</b><div className="muted">{p.spec ? `${p.spec} · ` : ""}{won(p.price)} · 재고 {p.stock.toLocaleString("ko-KR")}{p.active ? "" : " · 판매 중지"}</div></div>
+              <div className="grow"><b className="ellipsis">{p.name}</b><div className="muted">{p.spec ? `${p.spec} · ` : ""}{won(p.price)} · 재고 {p.stock.toLocaleString("ko-KR")}{p.active ? "" : p.imageUrl ? " · 판매 중지" : " · 보류(사진 없음)"}</div></div>
               <Icon name="chevron" size={16} />
             </button>
           ))}
@@ -86,7 +86,7 @@ function ProductsTab() {
               <div className="admin-photo">
                 <span className={`product-hero tone-${f.tone}`}>{f.imageUrl ? <img src={f.imageUrl} alt="" className="product-img" /> : <ProductArt kind={f.art as typeof ARTS[number]} tone={f.tone as typeof TONES[number]} size="big" />}</span>
                 <ImagePick busy={busy} label={f.imageUrl ? "사진 바꾸기" : "사진 올리기"} onFiles={(fs) => void photo(fs[0])}>
-                {f.imageUrl && <button type="button" className="btn btn--ghost btn--sm" onClick={() => setF({ ...f, imageUrl: null })}>사진 빼기(그림 사용)</button>}
+                {f.imageUrl && <button type="button" className="btn btn--ghost btn--sm" onClick={() => setF({ ...f, imageUrl: null })}>사진 빼기(판매 보류)</button>}
                 </ImagePick>
               </div>
               {([["name", "상품 이름"], ["desc", "한 줄 설명"]] as const).map(([k, l]) => (
@@ -120,9 +120,10 @@ function ProductsTab() {
               )}
               <div className="tag-pick">
                 {([["active", "판매 중"], ["pick", "추천"], ["isNew", "새 상품"]] as const).map(([k, l]) => (
-                  <button key={k} type="button" className={`chip${f[k] ? " is-active" : ""}`} aria-pressed={f[k]} onClick={() => setF({ ...f, [k]: !f[k] })}>{f[k] ? "✓ " : ""}{l}</button>
+                  <button key={k} type="button" className={`chip${f[k] && (k !== "active" || f.imageUrl) ? " is-active" : ""}`} aria-pressed={f[k]} disabled={k === "active" && !f.imageUrl} onClick={() => setF({ ...f, [k]: !f[k] })}>{k === "active" && !f.imageUrl ? "보류" : <>{f[k] ? "✓ " : ""}{l}</>}</button>
                 ))}
               </div>
+              {!f.imageUrl && <p className="muted">사진이 없으면 쇼핑 화면에 나오지 않아요(보류). 사진을 올리면 판매할 수 있어요.</p>}
               {errs.form && <p className="field-error">{errs.form}</p>}
               {f.id && <div style={{ marginTop: 16 }}><ConfirmButton label="상품 삭제" confirm="삭제할까요? (주문 기록은 남아요)" onYes={() => remove(f.id!)} /></div>}
             </div>
