@@ -572,3 +572,5 @@ button.menu__row { width: 100%; text-align: left; font: inherit; color: inherit;
 .chip--wish { display: inline-flex; align-items: center; gap: 4px; }
 .view-tools { display: flex; gap: 8px; margin: 4px 0 12px; }
 .view-tools .btn { flex: 1; }
+.sheet__body > .product-hero:has(.product-img) { width: 100%; max-width: 380px; margin-inline: auto; }
+.toast { width: max-content; max-width: calc(100vw - 32px); }

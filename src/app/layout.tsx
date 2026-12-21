@@ -6,6 +6,7 @@ import { SessionProvider } from "@/lib/session";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.PUBLIC_URL || "https://pawnote-care.vercel.app"),
+  icons: { icon: "/icon.png", apple: "/icon.png" },
   title: "PAWNOTE Care — 반려동물 건강 기록",
   description: "반려동물 프로필, 건강 기록, 병원·그루밍 일정을 한곳에서 관리하는 보호자용 서비스",
 };
