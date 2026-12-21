@@ -474,7 +474,7 @@ textarea.input { resize: vertical; font-family: inherit; }
 .admin-tabs { overflow-x: auto; }
 .admin-bar { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
 .admin-bar .input { flex: 1; min-width: 0; }
-.admin-row { width: 100%; text-align: left; font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.admin-row { width: 100%; text-align: left; font: inherit; color: inherit; background: var(--paper); border: 0; cursor: pointer; }
 .admin-row.is-faded, .is-faded { opacity: .55; }
 .admin-photo { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
 .admin-photo .product-hero { width: 120px; height: 120px; flex: none; border-radius: var(--r-md); overflow: hidden; }
@@ -494,3 +494,5 @@ button.menu__row { width: 100%; text-align: left; font: inherit; color: inherit;
 .leave { margin: 24px 0 8px; display: flex; justify-content: center; }
 .sheet__actions--wrap { flex-wrap: wrap; }
 .sheet__actions--wrap .btn { flex: 1 1 30%; }
+
+.chips + .card, .chips + .order, .chips + .notice { margin-top: 12px; }
