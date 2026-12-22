@@ -282,9 +282,20 @@ async function ensureSchema() {
   await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS notify_wish boolean NOT NULL DEFAULT true`;
 }
 
+// 배포 직후 여러 요청이 같은 표를 동시에 만들면 하나가 실패한다(이미 있음·동시 수정). 그때만 잠깐 쉬고 다시 한다
+const RACE = new Set(["23505", "42P07", "42701", "42710", "40P01", "XX000"]);
+async function prepare() {
+  for (let i = 0; ; i++) {
+    try { return await ensureSchema(); } catch (e) {
+      if (i >= 4 || !RACE.has(String((e as { code?: string }).code))) throw e;
+      await new Promise((ok) => setTimeout(ok, 150 * (i + 1) + Math.random() * 200));
+    }
+  }
+}
+
 export async function db() {
   const sql = client();
-  if (!_ready) _ready = ensureSchema().catch((e) => { _ready = null; throw e; });
+  if (!_ready) _ready = prepare().catch((e) => { _ready = null; throw e; });
   await _ready;
   return sql;
 }
