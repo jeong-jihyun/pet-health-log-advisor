@@ -7,6 +7,8 @@ import ProductArt from "./ProductArt";
 import { AddressField, ImagePick, NumberInput, PhoneInput } from "./Fields";
 import { joinSpec, parseSpec, SPEC_UNITS, type SpecUnit } from "@/lib/format";
 import { NeedLogin } from "./LoginGate";
+import { CommentThread } from "./Comments";
+import type { Comment } from "@/lib/comments";
 import { OrderCard, ConfirmButton } from "./Orders";
 import { useSession } from "@/lib/session";
 import { send, uploadImage } from "@/lib/care-client";
@@ -14,8 +16,8 @@ import { FOR_LABEL, PRODUCT_CATS, won } from "@/lib/products";
 import { ORDER_STATUS, type Order, type OrderStatus, type ShopProduct } from "@/lib/shop";
 import { BUSINESS_KIND, type Business, type BusinessKind } from "@/lib/business";
 
-type Tab = "products" | "orders" | "businesses" | "admins";
-const TABS: [Tab, string][] = [["products", "상품"], ["orders", "주문"], ["businesses", "업체"], ["admins", "운영자"]];
+type Tab = "products" | "orders" | "comments" | "businesses" | "admins";
+const TABS: [Tab, string][] = [["products", "상품"], ["orders", "주문"], ["comments", "댓글"], ["businesses", "업체"], ["admins", "운영자"]];
 const ARTS = ["bag", "can", "pouch", "bone", "stick", "jar", "bottle", "brush", "pad", "ball", "mouse", "rope", "wand", "bowl", "bed", "leash", "carrier", "scratcher", "hay", "clipper"] as const;
 const TONES = ["sage", "blue", "lav", "sand", "rose"] as const;
 
@@ -225,6 +227,30 @@ function BusinessesTab() {
   );
 }
 
+/* ---------- 댓글 ---------- */
+function CommentsTab() {
+  const { items, setItems } = useAdminList<Comment>("/api/admin/comments", "comments");
+  const [only, setOnly] = useState(true);
+  const reload = async () => { const d = await fetch("/api/admin/comments", { cache: "no-store" }).then((r) => r.json()); setItems(d.comments ?? []); };
+  const waiting = (items ?? []).filter((c) => c.waiting);
+  const list = only ? waiting : (items ?? []);
+  return (
+    <>
+      <div className="chips">
+        <button type="button" className={`chip${only ? " is-active" : ""}`} onClick={() => setOnly(true)}>답글 기다림 {waiting.length}</button>
+        <button type="button" className={`chip${only ? "" : " is-active"}`} onClick={() => setOnly(false)}>전체 {(items ?? []).length}</button>
+      </div>
+      {items == null ? <div className="empty">불러오는 중…</div> : list.length === 0 ? <div className="card empty">{only ? "답글을 기다리는 댓글이 없어요." : "아직 댓글이 없어요."}</div>
+        : list.map((c) => (
+          <div key={c.id} className="card cmt-card">
+            <Link href={`/shop/p/${c.productId}#comments`} className="link">{c.productName ?? "지워진 상품"}</Link>
+            <ul className="cmt-list"><CommentThread c={c} reload={reload} /></ul>
+          </div>
+        ))}
+    </>
+  );
+}
+
 /* ---------- 운영자 ---------- */
 function AdminsTab() {
   const { items, reload } = useAdminList<{ email: string; addedBy: string }>("/api/admin/admins", "admins");
@@ -264,6 +290,7 @@ export default function AdminView() {
       <div style={{ marginTop: 14 }}>
         {tab === "products" && <ProductsTab />}
         {tab === "orders" && <OrdersTab />}
+        {tab === "comments" && <CommentsTab />}
         {tab === "businesses" && <BusinessesTab />}
         {tab === "admins" && <AdminsTab />}
       </div>

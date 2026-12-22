@@ -49,6 +49,7 @@ export async function DELETE() {
     // 주문 기록이 사용자에 묶여 있어 계정 행은 남기고 개인정보만 지운다
     await sql`DELETE FROM pets WHERE user_id = ${me.id}`;
     await sql`DELETE FROM wishlist WHERE user_id = ${me.id}`;
+    await sql`DELETE FROM comments WHERE user_id = ${me.id}`;
     await sql`DELETE FROM sessions WHERE user_id = ${me.id}`;
     await sql`DELETE FROM accounts WHERE user_id = ${me.id}`;
     await sql`UPDATE users SET email = NULL, name = '탈퇴 회원', image = NULL WHERE id = ${me.id}`;

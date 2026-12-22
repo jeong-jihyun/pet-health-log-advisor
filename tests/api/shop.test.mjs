@@ -220,6 +220,56 @@ describe("찜·알림", () => {
   });
 });
 
+describe("댓글", () => {
+  it("비밀글은 쓴 사람과 운영자만, 알림에는 내용이 없다", async () => {
+    const C = await import("@/app/api/comments/route");
+    const I = await import("@/app/api/comments/[id]/route");
+    const A = await import("@/app/api/admin/comments/route");
+    const list = async (u) => { as(u); return (await j(await C.GET(new Request("http://t/x?product=p2")))).body.comments; };
+    as(null); expect((await C.POST(req({ productId: "p2", body: "x" }))).status).toBe(401);
+    as(buyer);
+    expect((await C.POST(req({ productId: "p2", body: "  " }))).status).toBe(400);
+    expect((await C.POST(req({ productId: "p2", body: "가".repeat(501) }))).status).toBe(400);
+    expect((await C.POST(req({ productId: "p5", body: "보류 상품" }))).status).toBe(404);
+    const pub = (await j(await C.POST(req({ productId: "p2", body: "공개 질문" })))).body.id;
+    const sec = (await j(await C.POST(req({ productId: "p2", body: "SECRET-010", secret: true })))).body.id;
+    for (const u of [null, owner]) {
+      const xs = await list(u);
+      expect(JSON.stringify(xs)).not.toContain("SECRET-010");
+      expect(xs.find((x) => x.id === sec)).toMatchObject({ hidden: true, body: "", canReply: false, author: "구*자" });
+      expect(xs.find((x) => x.id === pub).body).toBe("공개 질문");
+    }
+    expect((await list(buyer)).find((x) => x.id === sec)).toMatchObject({ hidden: false, body: "SECRET-010", mine: true });
+    // 남은 비밀글에 답글·고치기·지우기를 못 한다
+    as(owner);
+    expect((await C.POST(req({ parentId: sec, body: "엿보기" }))).status).toBe(404);
+    expect((await I.PATCH(req({ body: "바꿈" }, "PATCH"), ctx({ id: pub }))).status).toBe(404);
+    expect((await I.DELETE(req(undefined, "POST"), ctx({ id: pub }))).status).toBe(404);
+    expect((await A.GET()).status).toBe(403);
+    // 운영자는 보고 답글을 단다. 답글도 비밀
+    as(admin);
+    expect((await j(await A.GET())).body.comments.find((x) => x.id === sec)).toMatchObject({ body: "SECRET-010", waiting: true });
+    expect((await C.POST(req({ parentId: sec, body: "REPLY-SECRET" }))).status).toBe(201);
+    expect(JSON.stringify(await list(owner))).not.toContain("REPLY-SECRET");
+    expect((await list(buyer)).find((x) => x.id === sec).replies[0]).toMatchObject({ body: "REPLY-SECRET", seller: true, author: "판매자", canDelete: false });
+    const noti = JSON.stringify(await sql`SELECT title, body FROM notifications`);
+    expect(noti).toContain("판매자가 답글을 달았어요"); expect(noti).toContain("새 비밀 댓글이 달렸어요"); expect(noti).not.toContain("SECRET");
+    // 답글 달린 비밀글은 공개로 못 바꾼다, 공개글은 비밀로 바꿀 수 있다
+    as(buyer);
+    expect((await I.PATCH(req({ body: "SECRET-010", secret: false }, "PATCH"), ctx({ id: sec }))).status).toBe(400);
+    expect((await I.PATCH(req({ body: "공개 질문 고침", secret: true }, "PATCH"), ctx({ id: pub }))).status).toBe(200);
+    expect((await list(owner)).find((x) => x.id === pub)).toMatchObject({ hidden: true, body: "" });
+    // 답글이 있으면 자리만 남고, 마지막 답글까지 지우면 사라진다
+    as(buyer); expect((await I.DELETE(req(undefined, "POST"), ctx({ id: sec }))).status).toBe(200);
+    const left = (await list(admin)).find((x) => x.id === sec); expect(left).toMatchObject({ deleted: true, body: "" });
+    as(admin); await I.DELETE(req(undefined, "POST"), ctx({ id: left.replies[0].id }));
+    expect((await list(admin)).some((x) => x.id === sec)).toBe(false);
+    // 짧은 시간에 너무 많이 쓰면 막는다
+    as(owner); const st = []; for (let i = 0; i < 6; i++) st.push((await C.POST(req({ productId: "p2", body: "연속" + i }))).status);
+    expect(st).toEqual([201, 201, 201, 201, 201, 429]);
+  });
+});
+
 describe("내 정보", () => {
   it("메일 알림 끄기·내보내기·탈퇴", async () => {
     as(buyer);

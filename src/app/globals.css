@@ -576,3 +576,27 @@ button.menu__row { width: 100%; text-align: left; font: inherit; color: inherit;
 .toast { width: max-content; max-width: calc(100vw - 32px); }
 /* 창 뒤 어두운 배경과 안내 문구는 본문 최대 폭의 영향을 받지 않는다 */
 .sheet.sheet { max-width: none !important; margin: 0 !important; }
+
+/* 댓글 */
+.cmts { border-top: 1px solid var(--line); margin-top: 18px; padding: 18px 0 12px; scroll-margin-top: 8px; }
+.cmts h4 { margin: 0 0 12px; font-size: 16px; }
+.cmt-write { margin: 8px 0 12px; }
+.cmt-write .input { min-height: 64px; }
+.cmt-write p { margin: 6px 0 0; font-size: 12px; }
+.cmt-write__row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.cmt-count { margin-left: auto; font-size: 12px; }
+.cmt-secret { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0; border: 0; background: none; font-size: 13px; font-weight: 700; cursor: pointer; }
+.cmt-secret:disabled { opacity: .5; cursor: not-allowed; }
+.cmt-list, .cmt__replies { list-style: none; margin: 0; padding: 0; }
+.cmt { padding: 14px 0; border-top: 1px solid var(--line); }
+.cmt-list > .cmt:first-child { border-top: 0; }
+.cmt__head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; }
+.cmt__body { margin: 6px 0 0; font-size: 14px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cmt__off { margin: 6px 0 0; font-size: 13px; }
+.cmt__off svg { vertical-align: -2px; }
+.cmt__tools { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 6px; }
+.cmt__tools .link { min-height: 32px; padding: 0; border: 0; background: none; font-size: 12px; cursor: pointer; }
+.cmt__tools > .btn { min-height: 32px; padding: 4px 0; border: 0; background: none; font-size: 12px; color: var(--muted); }
+.cmt__replies { margin-top: 10px; }
+.cmt__replies > li { background: #F6F8F6; border-radius: 12px; padding: 10px 12px; margin-top: 6px; }
+.cmt-card { margin-top: 10px; }

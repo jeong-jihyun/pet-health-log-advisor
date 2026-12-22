@@ -28,6 +28,7 @@ export async function DELETE(_req: NextRequest, ctx: Ctx) {
   const { id } = await ctx.params;
   await r.sql`DELETE FROM cart_items WHERE product_id = ${id}`;
   await r.sql`DELETE FROM wishlist WHERE product_id = ${id}`;
+  await r.sql`DELETE FROM comments WHERE product_id = ${id}`;
   const rows = await r.sql`DELETE FROM products WHERE id = ${id} RETURNING id`;
   return rows[0] ? json({ ok: true }) : json({ error: "not_found" }, 404);
 }

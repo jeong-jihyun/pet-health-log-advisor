@@ -265,6 +265,20 @@ async function ensureSchema() {
     PRIMARY KEY (user_id, product_id)
   )`;
   await sql`CREATE INDEX IF NOT EXISTS wishlist_product_idx ON wishlist(product_id)`;
+  // 상품 댓글(공개·비밀, 답글 한 단계)
+  await sql`CREATE TABLE IF NOT EXISTS comments (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    product_id text NOT NULL,
+    user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    parent_id uuid REFERENCES comments(id) ON DELETE CASCADE,
+    body text NOT NULL,
+    secret boolean NOT NULL DEFAULT false,
+    deleted boolean NOT NULL DEFAULT false,
+    edited_at timestamptz,
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`;
+  await sql`CREATE INDEX IF NOT EXISTS comments_product_idx ON comments(product_id, created_at DESC)`;
+  await sql`CREATE INDEX IF NOT EXISTS comments_parent_idx ON comments(parent_id)`;
   await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS notify_wish boolean NOT NULL DEFAULT true`;
 }
 

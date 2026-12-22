@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Icon from "./Icon";
 import { AddressField, PhoneInput } from "./Fields";
+import Comments from "./Comments";
 import ProductArt from "./ProductArt";
 import { FOR_LABEL, PRODUCT_CATS, products as SEED, SEED_LIST_PRICE, discountOf, photoOf, won, type ProductCat, type ProductFor } from "@/lib/products";
 import { shippingFor, FREE_SHIPPING_FROM, type ShopProduct } from "@/lib/shop";
@@ -267,6 +268,7 @@ export default function ShopBrowser() {
                 {view.stock <= 0 && <span className="tag">품절</span>}
               </div>
               <p className="product-detail">{view.detail}</p>
+              <Comments key={view.id} productId={view.id} />
             </div>
             <div className="sheet__actions">
               {isDemo
